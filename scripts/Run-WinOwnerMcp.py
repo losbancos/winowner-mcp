@@ -24,7 +24,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 _TUNNEL_ID_RE = re.compile(r"^tunnel_(?:[a-z0-9]{32}|[a-z0-9]{4}_[a-z0-9]{32})$")
 _SEMVER_TAG_RE = re.compile(r"^v(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$")
-_GITHUB_RELEASES_LATEST_URL = "https://api.github.com/repos/phuonghuster7/winowner-mcp/releases/latest"
+_GITHUB_RELEASES_LATEST_URL = "https://api.github.com/repos/losbancos/winowner-mcp/releases/latest"
 
 
 def _parse_semver_tuple(tag: str) -> tuple[int, int, int, int, str] | None:

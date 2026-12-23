@@ -167,7 +167,7 @@ def test_01_rejects_arbitrary_branch_refs_unverified_dir_and_downgrade(tmp_path:
         UPDATE_SCRIPT,
         "-TargetRoot", str(target),
         "-ReleaseVersion", "v1.3.0",
-        "-ReleaseBaseUrl", "https://github.com/phuonghuster7/winowner-mcp/archive/refs/heads/main",
+        "-ReleaseBaseUrl", "https://github.com/losbancos/winowner-mcp/archive/refs/heads/main",
     )
     assert res_url.returncode != 0
     assert "SECURITY VIOLATION" in (res_url.stdout + res_url.stderr)

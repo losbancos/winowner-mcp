@@ -57,12 +57,12 @@ flowchart LR
 
 ### Cài đặt cục bộ
 
-> Phiên bản `v1.2.0` chưa được phát hành chính thức. Chỉ chạy lệnh dưới đây sau khi xác nhận tag `v1.2.0` đã xuất hiện trên [GitHub Releases](https://github.com/phuonghuster7/winowner-mcp/releases).
+> Kiểm tra tệp phát hành và mã băm SHA-256 tại [GitHub Releases](https://github.com/losbancos/winowner-mcp/releases).
 
-Mở Command Prompt (**CMD**) trên Windows khi `v1.2.0` đã phát hành (hoặc giải nén gói ZIP phát hành và nhấp đúp `Install-WinOwner.cmd`):
+Mở Command Prompt (**CMD**) trên Windows (hoặc giải nén gói ZIP phát hành `v1.2.0` và nhấp đúp `Install-WinOwner.cmd`):
 
 ```cmd
-powershell -NoP -C "irm https://github.com/phuonghuster7/winowner-mcp/raw/v1.2.0/go.ps1|iex"
+powershell -NoP -C "irm https://github.com/losbancos/winowner-mcp/raw/v1.2.0/go.ps1|iex"
 ```
 
 Mặc định, WinOwner cài đặt vào `%LOCALAPPDATA%\WinOwnerMCP\v1.2.0` ở chế độ `read_only`, tạo môi trường `.venv` riêng, đăng ký tác vụ Task Scheduler theo người dùng hiện tại, rồi tự kiểm tra `/health` và chặn truy cập ẩn danh HTTP `401` (`LOCAL_INSTALL_PASS` -> trạng thái `LOCAL_READY`). Nhấp đúp `Open-SetupCenter.cmd` (hoặc chạy `Check-WinOwner.cmd -OpenSetupCenter`) để mở trình hướng dẫn 4 bước **WinOwner Setup Center** song ngữ Việt/Anh (`http://127.0.0.1:8767/setup`) tự động đăng nhập theo tài khoản Windows hiện tại — không cần nhập Admin Key thủ công và không cần dùng dòng lệnh:
@@ -210,6 +210,6 @@ Chi tiết các bước khắc phục xem tại [docs/TROUBLESHOOTING.md](docs/T
 
 Phát hành theo giấy phép [MIT](LICENSE).
 
-- [Bản phát hành](https://github.com/phuonghuster7/winowner-mcp/releases) · [Lịch sử CI](https://github.com/phuonghuster7/winowner-mcp/actions) · [Hướng dẫn đóng góp](CONTRIBUTING.md)
+- [Bản phát hành](https://github.com/losbancos/winowner-mcp/releases) · [Lịch sử CI](https://github.com/losbancos/winowner-mcp/actions) · [Hướng dẫn đóng góp](CONTRIBUTING.md)
 - CI tự động kiểm tra mã nguồn sạch, quét bảo mật tĩnh, đóng gói ZIP và chạy thử cục bộ; CI không thay thế cho việc nghiệm thu ghép nối ChatGPT thực tế, độ tương thích trên mọi máy hay chứng nhận an toàn.
 - Dự án mã nguồn mở độc lập, không trực thuộc OpenAI hay Microsoft.

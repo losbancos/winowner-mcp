@@ -57,12 +57,12 @@ flowchart LR
 
 ### Install locally
 
-> The `v1.2.0` tag and archive are not yet published. Only run the one-line installer after verifying `v1.2.0` is available under [GitHub Releases](https://github.com/phuonghuster7/winowner-mcp/releases).
+> Verify release artifacts and SHA-256 checksums on [GitHub Releases](https://github.com/losbancos/winowner-mcp/releases).
 
-Open Windows Command Prompt (**CMD**) when `v1.2.0` is published (or extract the verified release ZIP and double-click `Install-WinOwner.cmd`):
+Open Windows Command Prompt (**CMD**) (or extract the verified `v1.2.0` release ZIP and double-click `Install-WinOwner.cmd`):
 
 ```cmd
-powershell -NoP -C "irm https://github.com/phuonghuster7/winowner-mcp/raw/v1.2.0/go.ps1|iex"
+powershell -NoP -C "irm https://github.com/losbancos/winowner-mcp/raw/v1.2.0/go.ps1|iex"
 ```
 
 By default, WinOwner installs into `%LOCALAPPDATA%\WinOwnerMCP\v1.2.0` in `read_only` mode, creates dependencies in an isolated `.venv`, registers a per-user Task Scheduler startup task, and verifies local `/health` and anonymous HTTP `401` enforcement (`LOCAL_INSTALL_PASS` -> state `LOCAL_READY`). Double-click `Open-SetupCenter.cmd` (or run `Check-WinOwner.cmd -OpenSetupCenter`) to open the bilingual **WinOwner Setup Center** 4-step wizard (`http://127.0.0.1:8767/setup`) automatically signed in via a single-use current-Windows-user loopback handoff — zero manual Admin Key entry and no terminal required:
@@ -210,6 +210,6 @@ Detailed recovery steps are documented in [docs/TROUBLESHOOTING.md](docs/TROUBLE
 
 Released under the [MIT License](LICENSE).
 
-- [GitHub Releases](https://github.com/phuonghuster7/winowner-mcp/releases) · [CI Runs](https://github.com/phuonghuster7/winowner-mcp/actions) · [Contributing](CONTRIBUTING.md)
+- [GitHub Releases](https://github.com/losbancos/winowner-mcp/releases) · [CI Runs](https://github.com/losbancos/winowner-mcp/actions) · [Contributing](CONTRIBUTING.md)
 - Automated CI validates source hygiene, static security checks, packaging, and local dry-runs; it does not establish live ChatGPT pairing, compatibility on every machine, or a security certification.
 - Independent open-source project; not affiliated with OpenAI or Microsoft.

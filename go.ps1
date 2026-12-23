@@ -24,7 +24,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-$project = 'phuonghuster7/winowner-mcp'
+$project = 'losbancos/winowner-mcp'
 $display = 'WinOwner MCP v1.2.0'
 if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) {
     throw 'Windows 10/11 is required.'

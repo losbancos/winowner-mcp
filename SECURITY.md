@@ -2,7 +2,7 @@
 
 ## Supported status
 
-The source on this development branch targets **v1.2.0**. A version in source is not a published release; consult [GitHub Releases](https://github.com/phuonghuster7/winowner-mcp/releases) for published artifacts. The legacy v1.0.0-rc3 candidate does not establish support for older internal builds. Neither a release nor CI is a public security certification.
+The current release line targets **v1.2.0**. Consult [GitHub Releases](https://github.com/losbancos/winowner-mcp/releases) for published artifacts and SHA-256 checksums. The legacy v1.0.0-rc3 candidate does not establish support for older internal builds. Neither a release nor CI is a public security certification.
 
 ## Private vulnerability disclosure
 

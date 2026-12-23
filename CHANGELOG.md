@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased — v1.2.0 ChatGPT owner-first onboarding
+## v1.2.0 — ChatGPT owner-first onboarding (2026-12-23)
+
+- Migrated the official public repository to `losbancos/winowner-mcp`.
 
 - Added a double-click **Install-WinOwner.cmd** launcher, 4-step **WinOwner Setup Center** (`Install -> Connect -> Authorize -> Done`), and **scripts/Setup-WinOwner.ps1**, defaulting to authenticated `read_only` while keeping `gateway_caller.token` strictly `READ`-only.
 - Added Single-Owner Private Tunnel confirmation in Step 3 (`POST /setup/api/actions/approve-private-tunnel-owner`), minting a separate bounded-TTL (8h) revocable signed session token protected by Windows ACLs with instant revocation, JTI replay rejection, and fail-closed `EMERGENCY_STOP` protection across restarts, alongside full OAuth 2.1 + pairing support.
@@ -19,7 +21,7 @@
 
 ## Unreleased — WinOwner MCP branding
 
-- Renamed the public repository to `phuonghuster7/winowner-mcp` and adopted **WinOwner MCP** as the public product name.
+- Renamed the public repository to `winowner-mcp` and adopted **WinOwner MCP** as the public product name.
 - Added English and Vietnamese README files, accurate compatibility/permission descriptions and architecture overview.
 - Updated publication URLs and future source-package naming while retaining existing runtime entry points for backward compatibility.
 - The existing v1.0.0-rc3 tag and release assets remain unchanged; PR #9 handles the separate P0 bootstrap/security work.

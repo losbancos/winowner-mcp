@@ -26,7 +26,7 @@ param(
     [string]$Sha256SumsPath = "",
     [string]$ExpectedZipSha256 = "",
     [string]$ReleaseManifestPath = "",
-    [string]$Repository = "phuonghuster7/winowner-mcp",
+    [string]$Repository = "losbancos/winowner-mcp",
     [string]$ReleaseBaseUrl = "",
     [switch]$CheckOnly,
     [switch]$AllowDowngrade,

@@ -49,7 +49,7 @@ def test_release_version_alignment() -> None:
     assert f"WinOwnerMCP\\{version}" in script
     for relative in ("README.md", "README.vi.md", "docs/START_HERE.vi.md"):
         page = (ROOT / relative).read_text(encoding="utf-8")
-        refs = re.findall(r"github\.com/phuonghuster7/winowner-mcp/raw/([^/]+)/go\.ps1", page)
+        refs = re.findall(r"github\.com/losbancos/winowner-mcp/raw/([^/]+)/go\.ps1", page)
         assert refs and set(refs) == {version}, (relative, refs)
         install_paths = re.findall(r"WinOwnerMCP\\(v\d+\.\d+\.\d+(?:-rc\d+)?)", page)
         assert install_paths and set(install_paths) == {version}, (relative, install_paths)
@@ -263,7 +263,7 @@ def test_beginner_entrypoint_and_release_inventory() -> None:
     assert "OAuth" in docs
     assert "Check-WinOwner.cmd" in docs
     assert len(docs.encode("utf-8")) < 6000
-    assert f"https://github.com/phuonghuster7/winowner-mcp/raw/{_source_release_version()}/go.ps1" in docs
+    assert f"https://github.com/losbancos/winowner-mcp/raw/{_source_release_version()}/go.ps1" in docs
     assert "go.ps1" in (ROOT / "README.md").read_text(encoding="utf-8")
     assert "*.cmd -text" in (ROOT / ".gitattributes").read_text(encoding="utf-8")
     assert (ROOT / "scripts" / "Test-WinOwnerOnline.ps1").is_file()
@@ -275,7 +275,7 @@ def test_nontech_chatgpt_journey_is_honest_and_actionable() -> None:
     vi = (ROOT / "README.vi.md").read_text(encoding="utf-8")
     en = (ROOT / "README.md").read_text(encoding="utf-8")
     quick = (ROOT / "docs" / "START_HERE.vi.md").read_text(encoding="utf-8")
-    expected = f'powershell -NoP -C "irm https://github.com/phuonghuster7/winowner-mcp/raw/{_source_release_version()}/go.ps1|iex"'
+    expected = f'powershell -NoP -C "irm https://github.com/losbancos/winowner-mcp/raw/{_source_release_version()}/go.ps1|iex"'
     for page in (vi, en, quick):
         assert expected in page
         assert "Authentication" in page or "Full Control" in page
@@ -692,7 +692,7 @@ def test_one_command_online_bootstrap_dry_run() -> None:
     result = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=20)
     assert result.returncode == 0, (result.stdout, result.stderr)
     assert "DRY_RUN_PASS" in result.stdout
-    assert "github.com/phuonghuster7/winowner-mcp" in result.stdout
+    assert "github.com/losbancos/winowner-mcp" in result.stdout
 
 
 @pytest.mark.skipif(os.name != "nt", reason="Windows PowerShell only")

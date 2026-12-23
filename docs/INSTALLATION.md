@@ -14,7 +14,7 @@ Use Windows 10/11 x64, PowerShell 5.1+ (or PowerShell 7), Python 3.12+, Git, and
 
 Run in a fresh directory or disposable VM:
 
-    git clone https://github.com/phuonghuster7/winowner-mcp.git winowner-mcp
+    git clone https://github.com/losbancos/winowner-mcp.git winowner-mcp
     cd winowner-mcp
     py -3.12 -m venv .venv
     .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
@@ -24,7 +24,7 @@ Run in a fresh directory or disposable VM:
 Prerequisite: Git on Windows. Paste into PowerShell:
 
 ```powershell
-git clone https://github.com/phuonghuster7/winowner-mcp.git winowner-mcp; if ($LASTEXITCODE -eq 0) { powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\winowner-mcp\scripts\Bootstrap-WindowsMcp.ps1" }
+git clone https://github.com/losbancos/winowner-mcp.git winowner-mcp; if ($LASTEXITCODE -eq 0) { powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\winowner-mcp\scripts\Bootstrap-WindowsMcp.ps1" }
 ```
 
 Both the legacy bootstrap and the beginner installer default to read_only; Owner Full Control requires explicit opt-in. Both create the Python 3.12 virtual environment, install dependencies and automatically generate a protected local authentication value, registers a least-privilege Task Scheduler job that runs the standalone adapter at owner logon, then tests /health and HTTP 401 without authentication. It fails closed when an unknown process uses the port or the task name is occupied; no firewall is opened. It can install Python 3.12 with winget where supported. Git itself cannot install or OAuth-pair an agent.

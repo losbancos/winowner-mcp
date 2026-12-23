@@ -312,7 +312,7 @@ def test_real_setup_center_action_hooks_no_mock_fallbacks(tmp_path: Path):
                     json.dumps(
                         {
                             "tag_name": "v9.9.9",
-                            "html_url": "https://github.com/phuonghuster7/winowner-mcp/releases/tag/v9.9.9",
+                            "html_url": "https://github.com/losbancos/winowner-mcp/releases/tag/v9.9.9",
                             "published_at": "2026-11-27T00:00:00Z",
                         }
                     ),
