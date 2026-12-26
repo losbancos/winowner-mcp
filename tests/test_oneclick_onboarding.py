@@ -184,13 +184,13 @@ def test_markdown_local_links_and_images_resolve() -> None:
         (
             "README.md",
             [
+                "Quick Start",
                 "Overview",
                 "Key features",
+                "Usage examples",
+                "Capabilities — 39 tools",
                 "Architecture",
                 "System requirements",
-                "Quick Start",
-                "Usage examples",
-                "Capabilities — 34 tools",
                 "Security & Permissions",
                 "Troubleshooting",
                 "License",
@@ -200,13 +200,13 @@ def test_markdown_local_links_and_images_resolve() -> None:
         (
             "README.vi.md",
             [
+                "Bắt đầu nhanh",
                 "Tổng quan",
                 "Tính năng chính",
+                "Ví dụ sử dụng",
+                "Danh mục chức năng — 39 công cụ",
                 "Kiến trúc",
                 "Yêu cầu hệ thống",
-                "Bắt đầu nhanh",
-                "Ví dụ sử dụng",
-                "Danh mục chức năng — 34 công cụ",
                 "Bảo mật & Phân quyền",
                 "Xử lý sự cố",
                 "Giấy phép",
@@ -221,6 +221,41 @@ def test_readme_product_standard_layout(relative: str, headings: list[str], opti
     assert h2_headings == headings, (relative, h2_headings)
     assert optional_step in text, (relative, optional_step)
 
+
+
+def test_public_tool_inventory_matches_cloud_catalog(monkeypatch) -> None:
+    for directory in (ROOT, ROOT / "mcp-gateway", ROOT / "backend", ROOT / "desktop-agent"):
+        monkeypatch.syspath_prepend(str(directory))
+    from gateway_server import assemble_autonomous_tool_catalog
+
+    baseline = {item["name"] for item in assemble_autonomous_tool_catalog()}
+    owner = {item["name"] for item in assemble_autonomous_tool_catalog(is_owner_full_control=True)}
+    assert len(baseline) == 14 and len(owner) == 39
+    assert baseline < owner
+    doc = (ROOT / "docs/CAPABILITIES.md").read_text(encoding="utf-8")
+    inventory = doc.split("## Tool inventory", 1)[1].split("## Permission model", 1)[0]
+    rows = [line for line in inventory.splitlines() if line.startswith("|")]
+    documented_baseline = set()
+    documented_owner = set()
+    for row in rows:
+        cells = row.split("|")
+        if len(cells) < 5:
+            continue
+        names = set(re.findall(r"`(agent_[a-z_]+)`", cells[2]))
+        if cells[3].strip() == "Baseline":
+            documented_baseline.update(names)
+        elif cells[3].strip() == "Owner":
+            documented_owner.update(names)
+    assert documented_baseline == baseline
+    assert documented_owner == owner - baseline
+    for relative in ("README.md", "README.vi.md"):
+        page = (ROOT / relative).read_text(encoding="utf-8")
+        assert "39" in page and "25" in page
+        assert all(name in page for name in (
+            "agent_process_start", "agent_process_poll", "agent_process_control",
+            "agent_code_search", "agent_checkpoint",
+        ))
+        assert page.index("go.ps1") < page.index("```mermaid")
 
 
 def test_beginner_entrypoint_and_release_inventory() -> None:

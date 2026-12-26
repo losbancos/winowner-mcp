@@ -11,7 +11,7 @@ Khi bạn thêm WinOwner MCP vào ChatGPT bằng tunnel riêng, mục **Authenti
 1. **Cài đặt (`LOCAL_READY`):** Cài WinOwner bằng một dòng CMD; bộ cài tự kiểm tra cục bộ và tự mở **WinOwner Setup Center** (`http://127.0.0.1:8767/setup`).
 2. **Kết nối (`CHATGPT_CONNECTED`):** Dán `Tunnel ID` và `API Key` vào Bước 2 trong Setup Center (hoặc `Connect-ChatGPT.cmd`), thêm plugin trong **ChatGPT → Plugins → Add → Add custom MCP server → Connection: Tunnel → No authentication**, rồi gửi thử một câu lệnh chỉ đọc thật (ví dụ `agent_workspace_list`). WinOwner chỉ chuyển sang `CHATGPT_CONNECTED` sau khi nhận lệnh gọi tool đọc thật thành công.
 3. **Xác nhận một lần (`OWNER_VERIFIED`):** Nếu chỉ cần đọc, bạn có thể dừng ở chế độ Chỉ xem. Để mở quyền `Scoped` hoặc `Owner` trên tunnel riêng cá nhân, bấm **"Xác nhận cấp quyền chủ máy"** ngay tại Bước 3 (hoặc dùng luồng ghép nối OAuth 2.1 + mã thử thách `XXXX-XXXX` cho môi trường nhiều người dùng).
-4. **Sử dụng đầy đủ tính năng (`OWNER_CONTROL_READY`):** Backend kích hoạt đủ 34 công cụ kèm capability grant có thời hạn, có thể thu hồi tức thì hoặc bật **Dừng khẩn cấp** bất cứ lúc nào.
+4. **Sử dụng đầy đủ tính năng (`OWNER_CONTROL_READY`):** Danh mục Owner có tối đa 39 công cụ (14 cơ bản + 25 bổ sung) tùy quyền và capability grant còn hiệu lực. Bấm **Refresh** trong Plugin settings nếu còn thấy danh mục cũ; luôn kiểm tra quyền thực tế. Có thể thu hồi quyền hoặc bật **Dừng khẩn cấp** tại máy.
 
 ## Nếu báo 401
 

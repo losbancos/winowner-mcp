@@ -2,77 +2,49 @@
 
 # WinOwner MCP v1.3.0
 
-**Your Windows workspace, available in ChatGPT.**
+**Your Windows PC. Your AI agent. Your control.**
 
-An open-source Windows MCP gateway for authorized workspace inspection, scoped development workflows, and task management.
+Connect ChatGPT to your own Windows workstation for remote coding, file and Git workflows, and desktop automation — through an authorized MCP tunnel.
 
-Windows 10/11 · Model Context Protocol · MIT
+[![Release](https://img.shields.io/github/v/release/losbancos/winowner-mcp?label=release)](https://github.com/losbancos/winowner-mcp/releases/latest)
+[![CI](https://github.com/losbancos/winowner-mcp/actions/workflows/ci-security.yml/badge.svg?branch=main)](https://github.com/losbancos/winowner-mcp/actions/workflows/ci-security.yml)
+[![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![Windows 10/11](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4)](#system-requirements)
+[![39 tools](https://img.shields.io/badge/owner%20catalog-39%20tools-2563eb)](docs/CAPABILITIES.md)
 
 **English** | [Tiếng Việt](README.vi.md)
 
-[Overview](#overview) · [Features](#key-features) · [Architecture](#architecture) · [Quick Start](#quick-start) · [34 Tools](docs/CAPABILITIES.md) · [Security & Permissions](#security--permissions) · [Troubleshooting](#troubleshooting)
+[Quick Start](#quick-start) · [Features](#key-features) · [39 Tools](docs/CAPABILITIES.md) · [Security](#security--permissions) · [Troubleshooting](#troubleshooting)
 
 </div>
 
-## Overview
-
-WinOwner MCP connects your own Windows workstation to ChatGPT over an authenticated private tunnel, rather than moving your files to a cloud VM. The local MCP gateway stays bound to loopback (`127.0.0.1:8768`), checks authentication and policy on every call, defaults to `read_only`, and keeps Windows NTFS ACLs and user-session boundaries intact.
-
-## Key features
-
-| Feature | What it delivers |
-|---|---|
-| Windows-first 4-step onboarding | Single-command install (`go.ps1`) or ZIP launcher (`Install-WinOwner.cmd`) plus **WinOwner Setup Center** (`/setup`) tracking `LOCAL_READY -> CHATGPT_CONNECTED -> OWNER_VERIFIED -> OWNER_CONTROL_READY` |
-| Workspace & Git inspection | Inspect approved directories (including verified linked Git worktrees), read text files, and review `git status` or `git diff` |
-| Scoped coding workflow | File modifications, test runs, and command execution only within explicitly authorized scopes |
-| Verifiable owner pairing | One-time cryptographic pairing challenge (`XXXX-XXXX`) reviewed and approved locally in Windows — zero manual OAuth `client_id` typing and zero owner token pasting into ChatGPT |
-| Task lifecycle & desktop boundary | Background task control, window observation, screenshots, and UI input strictly gated by verified owner identity, policy, and interactive session rules |
-| Lifecycle & recovery tools | WinOwner Setup Center UI, diagnostics (`Check-WinOwner.cmd`), transactional tunnel reconfiguration (`Connect-ChatGPT.cmd`), verified release updates, and clean uninstall |
-
-## Architecture
-
-```mermaid
-flowchart LR
-  C["ChatGPT"] --> T["Secure MCP Tunnel"]
-  T --> A["Windows tunnel client"]
-  A --> G["Local MCP gateway"]
-  G --> P["Authentication and policy"]
-  P --> F["Approved workspaces"]
-  P --> J["Tasks and coding"]
-  P --> D["Desktop capabilities"]
-```
-
-- The local gateway binds to `127.0.0.1` only and is never intended to be exposed directly on public interfaces.
-- Connectivity uses an outbound HTTPS tunnel via the official OpenAI `tunnel-client` (downloaded and SHA-256 verified during `Connect-ChatGPT.cmd`).
-- WinOwner runs under your standard Windows user session and never elevates Windows privileges or bypasses NTFS/UAC.
-
-## System requirements
-
-- Windows 10 or Windows 11 (x64) with Windows PowerShell 5.1.
-- Python 3.12 (the installer can install it via `winget` where available, or you can install from python.org).
-- Outbound Internet access plus an eligible ChatGPT account/workspace allowed to add custom MCP servers and OpenAI Platform permissions to create a Runtime API key and Tunnel.
-- An active Windows user session for local services; interactive desktop tools require an unlocked interactive desktop session.
-
 ## Quick Start
 
-### Install locally
+**1. Install → 2. Connect → 3. Authorize → 4. Ready**
 
-> Verify release artifacts and SHA-256 checksums on [GitHub Releases](https://github.com/losbancos/winowner-mcp/releases).
-
-Open Windows Command Prompt (**CMD**) (or extract the verified `v1.3.0` release ZIP and double-click `Install-WinOwner.cmd`):
+On Windows 10/11 x64, open **Command Prompt (CMD)** and run the version-pinned installer:
 
 ```cmd
 powershell -NoP -C "irm https://github.com/losbancos/winowner-mcp/raw/v1.3.0/go.ps1|iex"
 ```
 
-By default, WinOwner installs into `%LOCALAPPDATA%\WinOwnerMCP\v1.3.0` in `read_only` mode, creates dependencies in an isolated `.venv`, registers a per-user Task Scheduler startup task, verifies local `/health` and anonymous HTTP `401` enforcement (`LOCAL_INSTALL_PASS` -> state `LOCAL_READY`), and **automatically opens the bilingual WinOwner Setup Center** (`http://127.0.0.1:8767/setup`) signed in for your Windows account (or double-click `Open-SetupCenter.cmd` anytime — zero manual Admin Key entry and no terminal required):
+This command downloads and executes the project's installer. Prefer reviewing `go.ps1` first, or use the [release ZIP and SHA-256 checksum](https://github.com/losbancos/winowner-mcp/releases/tag/v1.3.0), extract it, and double-click `Install-WinOwner.cmd`.
 
-1. **Setup (`LOCAL_READY`):** Automatic check confirms local runtime, background service, and security boundary are ready (with one-click **Retry / Repair** if anything is missing).
-2. **Connect (`CHATGPT_CONNECTED`):** Paste your `Tunnel ID` and `API Key` into the wizard (defaults to personal Private Tunnel / `Authentication: None` — multi-user OAuth 2.1 stays tucked inside the collapsed connection mode option) and verify a real read-only tool call from ChatGPT.
-3. **Authorize (`OWNER_VERIFIED`):** Click **"Confirm Owner Access"** once in Step 3 (or choose **Scoped** folders, or keep safe View-Only mode) — zero manual `client_id` typing and zero token pasting.
-4. **Ready (`OWNER_CONTROL_READY`):** View your honest active permission pill (`Read-Only`, `Scoped`, or `Owner`), click **Open ChatGPT**, or use **Manage / Revoke access** and **Emergency Stop** anytime. Diagnostics, redacted logs, updates, rollback, reconfigure, and uninstall stay tucked cleanly inside **Advanced Settings**.
+You need an eligible ChatGPT workspace with permission to add custom MCP servers, an authorized OpenAI Platform organization, and an outbound Internet connection. See [requirements](#system-requirements).
+
+| Step | What to do |
+|---|---|
+| **1 · Install** | Setup Center opens automatically after installation. Confirm local checks pass (`LOCAL_READY`). |
+| **2 · Connect** | Create a Runtime API key and private Tunnel ID, enter them in Setup Center, then add the tunnel as a custom MCP server in ChatGPT. Verify a real read-only call (`CHATGPT_CONNECTED`). |
+| **3 · Authorize** | Keep Read-Only, choose Scoped folders, or confirm Owner access locally. Review the scope and time limit. |
+| **4 · Ready** | Click Refresh in ChatGPT plugin settings, then verify the available tools and permissions. Use Setup Center to manage or revoke access. |
+
+Installed by default in `%LOCALAPPDATA%\WinOwnerMCP\v1.3.0`. Reopen the bilingual wizard with `Open-SetupCenter.cmd` or `Check-WinOwner.cmd -OpenSetupCenter`.
 
 ### Connect to ChatGPT
+
+<details>
+<summary><b>Open the illustrated connection guide (4 steps)</b></summary>
 
 Use an approved OpenAI organization and ChatGPT workspace. The four illustrated UI guides below use example identifiers (`tunnel_1234...`), not real account credentials.
 
@@ -85,7 +57,7 @@ Use an approved OpenAI organization and ChatGPT workspace. The four illustrated 
 1. **Name the key:** enter a recognizable name such as `WinOwner MCP Runtime`.
 2. **API permissions:** the screenshot shows `All` as a **demo selection, not a requirement**. For an actual runtime key, choose `Restricted` with **Tunnels Read + Use** when available; creating or editing the tunnel is a separate permission (**Tunnels Read + Manage**) for the authorized administrator. `All` grants broader API access than this tunnel client needs. See the [OpenAI permission requirements](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels).
 3. **Create the key:** click **Create secret key** and keep it private (use it for the local `tunnel-client` only; never paste the key in chat messages, Git commits, or screenshots).
-   - *Using ChatGPT Business?* Keep `Personal` Organization selected on OpenAI API Platform when creating your Runtime API key — you will pick your **ChatGPT Business workspace** inside Step 2 (**Create tunnel**).
+   - *Using ChatGPT Business?* Select an authorized Platform organization and the intended ChatGPT workspace; verify their permissions.
 
 #### Step 2 · Create a Private Tunnel
 
@@ -109,7 +81,7 @@ Next, paste your `Tunnel ID` and Runtime API key into **WinOwner Setup Center** 
 2. **Enter plugin details:** enter `winowner-mcp` and an optional short description (e.g., `remote desktop`).
 3. **Select Tunnel & paste the ID:** switch **Connection** to **Tunnel** and paste your `Tunnel ID` from Step 2.
 4. **Authentication & confirmation:** keep **Authentication** on **No authentication** for your **personal single-owner private tunnel**. Connections start in safe **`read_only` (`Read`)** mode (`gateway_caller.token` stays read-only). To unlock `Scoped` or `Owner` capabilities, confirm access once locally in **WinOwner Setup Center (Step 3)** — issuing a dedicated, revocable 8-hour signed session token separate from `gateway_caller.token` (OAuth 2.1 with host pairing remains supported for multi-client setups). Read the trust warning, check **I understand and want to continue**, and click **Create as a plugin**.
-   - *Tip:* Custom plugins do not appear on the main Plugins store list — open a **New chat** and type `@<your-plugin-name>`, or click **Manage** (`chatgpt.com/settings/plugins-settings`). After approving Owner access in Step 3, click **Refresh** in Plugin settings (or open a new chat) so ChatGPT loads all 34 tools.
+   - *Tip:* Custom plugins do not appear on the main Plugins store list — open a **New chat** and type `@<your-plugin-name>`, or click **Manage** (`chatgpt.com/settings/plugins-settings`). After approving Owner access in Step 3, click **Refresh** in Plugin settings (or open a new chat) so ChatGPT loads all 39 tools.
 
 #### Step 4 · Plugin Permissions (optional)
 
@@ -125,93 +97,106 @@ This step is **optional and not required to connect**.
 
 **ChatGPT approval vs. backend permissions:** ChatGPT approval settings only control UI confirmation prompts. The WinOwner backend and Windows OS independently check your host-approved signed session token (or OAuth grant), TTL, revocation list, Emergency Stop, and workspace policy on every request. Selecting `Allow all tools` never bypasses backend checks.
 
+</details>
+
 ### Verify the connection
 
-| Check / State | Scope verified |
+| State | Evidence |
 |---|---|
-| `LOCAL_INSTALL_PASS` / `LOCAL_READY` | Local MCP service health and anonymous HTTP `401` blocking (`Local Service: Ready`) |
-| `TUNNEL_SETUP_PASS` / `TUNNEL_READY` | Local `tunnel-client` task running and `/readyz` responding (`Tunnel: Connected`, ChatGPT still `Not Verified`) |
-| `CHATGPT_CONNECTED` | Real authenticated read-only MCP `tools/call` succeeded from ChatGPT (`ChatGPT: Verified`) |
-| `OWNER_VERIFIED` / `OWNER_CONTROL_READY` | Owner confirmed access once on this PC via Single-Owner Private Tunnel approval or verified OAuth 2.1 (`Owner Identity: Verified`, `Permissions: Scoped` or `Owner`) |
+| `LOCAL_READY` | Local service and anonymous HTTP 401 checks |
+| `TUNNEL_READY` | Tunnel task and ready probe; not proof of ChatGPT access |
+| `CHATGPT_CONNECTED` | A real authenticated read-only tool call |
+| `OWNER_VERIFIED` / `OWNER_CONTROL_READY` | Local owner approval or OAuth pairing; verify the active scope and grants |
 
-These checks are independent. Confirm end-to-end connectivity with a harmless read-only request against an approved test workspace before approving any write or owner capability in **WinOwner Setup Center**.
+If an upgrade still exposes the older 34-tool catalog, use **Refresh** in plugin settings or start a new chat. If the server itself still reports the old catalog, diagnose the runtime rather than assuming refresh fixes it. See [installation](docs/INSTALLATION.md) and [connection troubleshooting](docs/TROUBLESHOOTING.md).
+
+## Overview
+
+WinOwner is an independent open-source MCP gateway. Code, commands and desktop operations run on your Windows PC, not a replacement cloud VM. Tool inputs and selected outputs are transmitted to ChatGPT; avoid sharing sensitive content unnecessarily. Local services bind to loopback, and the private tunnel connects the authorized client.
+
+## Key features
+
+**New in v1.3.0 — lightweight remote coding**
+
+| Capability | What it is for |
+|---|---|
+| Background processes | Start, list, poll logs and stop managed builds, tests or dev servers; bounded logs and execution deadlines. |
+| Code search | Find symbols and text using pinned, verified ripgrep; explicit limited offline fallback. |
+| Multi-file checkpoints | Track supported file changes and preview restore conflicts. Use Git/backups as well; do not rely on checkpoints as your only backup. |
+| Compact reads & log cursors | Request line ranges, compact file results and paged task logs to reduce unnecessary output. |
+
+Existing workflows include scoped file editing, Git inspection, command/test execution, owner-approved desktop observation and interaction, diagnostics, updates and uninstall. [Changelog](CHANGELOG.md) · [Release notes](https://github.com/losbancos/winowner-mcp/releases/tag/v1.3.0).
 
 ## Usage examples
 
-Try non-destructive read-only prompts in an approved test workspace first:
+Start with a disposable or explicitly approved project folder. These are example prompts, not claims that every action is already authorized:
 
-- `"List my approved workspaces."`
-- `"Summarize Git status for my approved project without modifying any files."`
-- `"Show the status of my existing task."`
+- **Read-only:** "List my approved workspaces and summarize Git status without modifying files."
+- **Search:** "Find occurrences of a function name in this project and show relevant lines."
+- **Build/test:** "After approval, run the project's tests; report progress and the exit status."
+- **Recovery:** "Create a checkpoint for these files, make the approved edits, and show a dry-run restore plan if needed."
 
-Illustrative read-only response structure:
+For long jobs, use the managed process tools with explicit deadlines. Inspect the final status and stop/cleanup result. For changes, check Git diff and test results before accepting them.
 
-```text
-Approved workspaces:
-- D:\SampleWorkspace (read_only)
+## Capabilities — 39 tools
 
-Git status summary:
-- branch: feat/example
-- modified files: 0
-- untracked files: 0
+The full cloud owner catalog is **up to 39 tools**: 14 baseline + 25 additional entries. Discovery is not authorization; effective permissions depend on the active identity, workspace and grant. The local/legacy catalog differs.
 
-Task status:
-- no active mutating tasks
+| New tool | Purpose |
+|---|---|
+| `agent_process_start` | Start a managed process |
+| `agent_process_poll` | List jobs or read logs by offset |
+| `agent_process_control` | Send authorized input or stop a job |
+| `agent_code_search` | Bounded search |
+| `agent_checkpoint` | Create, list, seal or restore supported checkpoints |
+
+[Complete 39-tool inventory and permission boundaries](docs/CAPABILITIES.md). Validate any sensitive operation in a disposable project before using it on production data.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  C["ChatGPT"] --> T["Private MCP tunnel"]
+  T --> G["Local Windows MCP gateway"]
+  G --> P["Identity + policy + grants"]
+  P --> F["Workspace / Git"]
+  P --> J["Commands / managed jobs"]
+  P --> D["Desktop"]
 ```
 
-*Illustrative example only: synthetic output for documentation clarity, not a live acceptance recording.*
+The gateway stays on loopback (`127.0.0.1:8768` by default); the official OpenAI `tunnel-client` provides outbound connectivity. No automatic Windows privilege elevation.
 
-## Capabilities — 34 tools
+## System requirements
 
-The cloud catalog defines **14 baseline tools** and **20 additional owner-catalog tools** (**34 catalog entries total**). WinOwner defaults to `read_only`; a tool appearing in the catalog does not authorize execution.
-
-| Capability group | Baseline | Owner catalog | Access & safety boundary |
-|---|---:|---:|---|
-| Workspace & Git inspection | 4 | 0 | Read approved workspace paths and Git metadata |
-| File & directory changes | 2 | 6 | Scoped edits (`read_only` blocked unless write/owner grants apply) |
-| Coding & test execution | 2 | 0 | Explicit execution authorization; not an OS sandbox |
-| Task submission & monitoring | 6 | 0 | Task submission does not authorize unattended execution |
-| Task lifecycle control | 0 | 4 | Pause, resume, cancel, and emergency stop require owner auth |
-| Desktop observation & interaction | 0 | 9 | Owner-verified; interactive session and policy restrictions apply |
-| System execution | 0 | 1 | `agent_powershell_execute`; strict owner authorization & Windows ACLs |
-| **Total** | **14** | **20** | **34 catalog entries — not 34 pre-authorized actions** |
-
-See the complete identifier list and permission tiers in [docs/CAPABILITIES.md](docs/CAPABILITIES.md).
+- Windows 10 or 11 x64; Windows PowerShell 5.1.
+- Python 3.12 (the installer can use winget where available).
+- An eligible ChatGPT account/workspace and OpenAI Platform permissions for the runtime key and tunnel.
+- Active Windows user session; interactive desktop actions require an unlocked desktop. Keep the PC and its network connection available.
 
 ## Security & Permissions
 
-WinOwner separates controls into three independent layers:
+WinOwner defaults to `read_only`. **Read-Only / Scoped / Owner** are distinct host authorization profiles, not ChatGPT confirmation preferences. ChatGPT approval settings cannot grant host permissions. Use the least privilege needed and prefer confirmations for sensitive actions.
 
-1. **ChatGPT plugin approvals (UI layer):** configures when ChatGPT asks for user confirmation (`Always ask`, `Allow read-only tools`, or `Allow all tools`). Optional, and never authoritative on the host.
-2. **WinOwner backend authorization (gateway layer):** requires authenticated caller/tunnel credentials, enforces `read_only` by default, isolates OAuth owner pairing (`Grant-OwnerAccess.cmd`) from shared tunnel credentials, and validates path/workspace scopes and capability grants on every tool call.
-3. **Windows host controls (OS layer):** runs under your unprivileged Windows user account; standard Windows NTFS permissions and UAC continue to apply.
+- Private tunnel for a trusted single-owner setup; OAuth 2.1 with pairing for multi-client setups. Never put API keys, tokens or real tunnel identifiers in chat, screenshots or issues.
+- Local approval, revocable grants, Windows ACLs and Emergency Stop are separate controls. Treat command execution as trusted execution, not an OS sandbox.
+- Tool discovery, CI passing, and local health checks do not certify all security or live operations. Test revoke, process termination and recovery behavior in an isolated workspace before production use.
 
-Local management utilities in `%LOCALAPPDATA%\WinOwnerMCP\v1.3.0`:
-
-- **WinOwner Setup Center (`Open-SetupCenter.cmd` -> `http://127.0.0.1:8767/setup`):** bilingual (VI/EN) Native Windows Fluent Light 4-step onboarding wizard (**Setup -> Connect -> Authorize -> Ready**) with zero-manual-Admin-Key current-Windows-user handoff, single-button **Confirm Owner Access**, **Emergency Stop**, and an **Advanced Settings** drawer housing the 6-row live status table, redacted logs, repair, verified release updates, rollback, tunnel reconfiguration, and clean uninstall. Also launchable via `Check-WinOwner.cmd -OpenSetupCenter`.
-- `Check-WinOwner.cmd`: verify local service health, anonymous `401` enforcement, local tunnel readiness, and the live 4-step state machine summary (`-Json` supported).
-- `Connect-ChatGPT.cmd` & `Disconnect-ChatGPT.cmd`: configure, transactionally reconfigure (`-Reconfigure` with pre-cutover validation and automatic rollback), or stop the verified local tunnel task.
-- `Uninstall-WinOwner.cmd`: stop and remove verified local service and tunnel tasks cleanly while preserving user secrets.
-- [Advanced owner administration (Vietnamese)](docs/ADVANCED_CHATGPT.vi.md): `Grant-OwnerAccess.cmd` (reviews and approves pending verifiable pairing challenges without manual `client_id` entry), `Show-OwnerKey.cmd` (displays non-secret pairing fingerprint status), and `Revoke-OwnerAccess.cmd` (revokes delegations, grants, and tokens cleanly).
-
-See [SECURITY.md](SECURITY.md), [docs/INSTALLATION.md](docs/INSTALLATION.md), and [docs/START_HERE.vi.md](docs/START_HERE.vi.md).
+**Manage locally:** `Open-SetupCenter.cmd`, `Grant-OwnerAccess.cmd`, `Show-OwnerKey.cmd`, `Revoke-OwnerAccess.cmd`, `Disconnect-ChatGPT.cmd` and `Uninstall-WinOwner.cmd`. [Security policy](SECURITY.md) · [Advanced setup](docs/ADVANCED_CHATGPT.vi.md) · [Authentication None](docs/AUTH_NONE.vi.md).
 
 ## Troubleshooting
 
-| Symptom | Recommended check |
+| Symptom | First check |
 |---|---|
-| Local install fails | Review `WinOwner-SETUP-RESULT.txt` and rerun `Check-WinOwner.cmd`; verify Python 3.12 and port `8768` availability |
-| HTTP `401` / unauthorized | Ensure you ran `Connect-ChatGPT.cmd` with a valid Runtime API key and Tunnel ID; do not disable backend auth |
-| Tunnel not ready or `429` | Inspect `tunnel-client` status and network/rate-limit state via `Check-WinOwner.cmd` |
-| Tool call denied | Confirm workspace scope, `read_only` vs. owner grant state; do not weaken authentication |
-| Need to stop immediately | Disconnect with `Disconnect-ChatGPT.cmd` or trigger the emergency stop and revoke grants separately |
+| Install or local health fails | `Check-WinOwner.cmd`, Python and ports; see `WinOwner-SETUP-RESULT.txt` |
+| HTTP 401 / tool denied | Verify tunnel identity, workspace scope and active grant; never disable backend checks |
+| Old tool count after upgrade | Check local release/health and Refresh plugin; then open a new chat if needed |
+| Tunnel disconnected / 429 | Check tunnel task and network |
+| Need to stop access | Use local Emergency Stop and revoke the grant; check that managed jobs have stopped |
 
-Detailed recovery steps are documented in [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
+[Full troubleshooting](docs/TROUBLESHOOTING.md) · [Installation and uninstall](docs/INSTALLATION.md) · [Report a bug](https://github.com/losbancos/winowner-mcp/issues/new/choose)
 
 ## License
 
-Released under the [MIT License](LICENSE).
+[MIT](LICENSE) · [Contributing](CONTRIBUTING.md) · [Releases](https://github.com/losbancos/winowner-mcp/releases) · [CI](https://github.com/losbancos/winowner-mcp/actions).
 
-- [GitHub Releases](https://github.com/losbancos/winowner-mcp/releases) · [CI Runs](https://github.com/losbancos/winowner-mcp/actions) · [Contributing](CONTRIBUTING.md)
-- Automated CI validates source hygiene, static security checks, packaging, and local dry-runs; it does not establish live ChatGPT pairing, compatibility on every machine, or a security certification.
-- Independent open-source project; not affiliated with OpenAI or Microsoft.
+Independent project; not affiliated with OpenAI or Microsoft.
