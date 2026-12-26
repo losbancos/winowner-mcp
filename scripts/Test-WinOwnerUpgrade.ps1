@@ -11,8 +11,8 @@ $ErrorActionPreference='Stop'
 $root=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $base=Join-Path $env:TEMP ('winowner-upgrade-smoke-'+[Guid]::NewGuid().ToString('N'))
 $legacy=Join-Path $base 'v1.1.0'
-$current=Join-Path $base 'v1.3.1'
-$zip=Join-Path $root 'dist\winowner-mcp-v1.3.1.zip'
+$current=Join-Path $base 'v1.3.2'
+$zip=Join-Path $root 'dist\winowner-mcp-v1.3.2.zip'
 $taskName="WinOwnerMCP-$Port"
 if(Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue){throw "Cannot test occupied task $taskName"}
 if(Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue){throw 'Cannot test occupied port'}
@@ -22,10 +22,10 @@ New-Item -ItemType Directory -Path $legacy -Force | Out-Null
 $canonicalBase=(Get-Item -LiteralPath $base).FullName
 $base=$canonicalBase
 $legacy=Join-Path $base 'v1.1.0'
-$current=Join-Path $base 'v1.3.1'
+$current=Join-Path $base 'v1.3.2'
 $passed=$false
 try{
-    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Build-ReleasePackage.ps1') -ProjectRoot $root -Version v1.3.1
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Build-ReleasePackage.ps1') -ProjectRoot $root -Version v1.3.2
     if($LASTEXITCODE -ne 0){throw 'Failed to package isolated release'}
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     [IO.Compression.ZipFile]::ExtractToDirectory($zip,$legacy)

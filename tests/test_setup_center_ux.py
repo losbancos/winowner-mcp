@@ -488,7 +488,7 @@ def test_setup_center_deny_reconfigure_updates_and_uninstall_actions():
         assert reconf_res.json()["state_snapshot"]["status_table"]["chatgpt"] == "Not Verified"
         assert reconf_res.json()["state_snapshot"]["state"] == "LOCAL_READY"
 
-        # 3. Check for Updates: rejects arbitrary branch ref ('main'), accepts verified newer semver ('v1.3.0')
+        # 3. Check for Updates: rejects arbitrary branch ref ('main'), accepts verified newer semver ('v1.4.0')
         bad_upd = c_client.post(
             "/setup/api/actions/check-updates",
             headers=csrf_hdr,
@@ -500,7 +500,7 @@ def test_setup_center_deny_reconfigure_updates_and_uninstall_actions():
         ok_upd = c_client.post(
             "/setup/api/actions/check-updates",
             headers=csrf_hdr,
-            json={"candidate_version": "v1.3.0"},
+            json={"candidate_version": "v1.4.0"},
         )
         assert ok_upd.status_code == 200
         assert ok_upd.json()["state_snapshot"]["status_table"]["version"] == "Update Available"
