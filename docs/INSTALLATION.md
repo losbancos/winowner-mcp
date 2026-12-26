@@ -1,4 +1,4 @@
-# Installation — WinOwner MCP v1.2.0 (development)
+# Installation — WinOwner MCP v1.2.1
 
 ## Beginner / one-click local setup (no Git required)
 
@@ -31,7 +31,7 @@ Both the legacy bootstrap and the beginner installer default to read_only; Owner
 
 Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Bootstrap-WindowsMcp.ps1 -DryRun` for a non-mutating check. Run with `-Remove` to stop the verified local adapter and unregister the auto-start task. Existing secrets and policies remain on disk for owner-controlled cleanup. Auto-start has been verified across separate command sessions, but a full Windows reboot remains a separate acceptance check.
 
-**LOCAL_INSTALL_PASS (`LOCAL_READY`) does NOT mean the ChatGPT connector is connected.** Connect the private tunnel using **WinOwner Setup Center** (`http://127.0.0.1:8767/setup` via `Check-WinOwner.cmd -OpenSetupCenter`) or `Connect-ChatGPT.cmd`. `Authentication: None` is valid at ChatGPT plugin creation for read-only (`Read`) usage when backend tunnel auth is configured, whereas privileged `Scoped` or `Owner` tools require OAuth 2.1 verifiable client identity and one-time local challenge approval (`OWNER_VERIFIED -> OWNER_CONTROL_READY`).
+**LOCAL_INSTALL_PASS (`LOCAL_READY`) does NOT mean the ChatGPT connector is connected.** Connect the private tunnel using **WinOwner Setup Center** (`Open-SetupCenter.cmd`, launched automatically by `go.ps1`) or `Connect-ChatGPT.cmd`. `Authentication: None` starts in `read_only` (`Read`) with a strictly read-only `gateway_caller.token`; single-owner private tunnels can unlock `Scoped` or `Owner` via one-time local confirmation in Step 3 (minting a separate 8-hour revocable signed session token), while multi-client workspaces use OAuth 2.1 (`OWNER_VERIFIED -> OWNER_CONTROL_READY`).
 
 ## Verify installer before modifying your workstation
 

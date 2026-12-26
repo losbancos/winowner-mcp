@@ -1073,8 +1073,8 @@ def test_fluent_four_step_wizard_zero_jargon_and_zero_innerhtml_anywhere():
             "Allow ChatGPT to use your computer",
             "Máy tính của bạn đã kết nối!",
             "Your computer is connected!",
-            "Chỉ xem (mặc định)",
-            "Cho phép thao tác khi tôi xác nhận",
+            "Đường truyền riêng (mặc định)",
+            "Xác thực nhiều người dùng (nâng cao)",
             "Kết nối đang được thiết lập...",
             "Chưa thể kết nối. Vui lòng thử lại.",
             "https://chatgpt.com",
@@ -1128,14 +1128,18 @@ def test_fluent_four_step_wizard_zero_jargon_and_zero_innerhtml_anywhere():
         assert api_call_pos != -1 and key_wipe_pos != -1
         assert key_wipe_pos > api_call_pos, "keyEl.value must ONLY be wiped AFTER await apiCall() succeeds!"
         # Default Private Tunnel auth_mode must be auth_none on Step 2 UI, Advanced Reconfigure, and JS submitConnectChatGPT
+        assert 'id="s2a-mode-details"' in html
         assert 'id="mode-radio-auth-none" value="auth_none" checked' in html
         assert 'id="mode-radio-oauth" value="oauth" />' in html
+        assert 'id="s2b-check-feedback"' in html
+        assert 'id="s4-owner-hint"' in html
         assert '<option value="auth_none" selected>' in html
         assert "let authMode = 'auth_none';" in submit_fn_body
         assert 'id="s2-error-alert" class="callout danger hidden" role="alert"' in html
         assert "res.status === 403" in html
         assert "window.addEventListener('focus'" in html
         assert "visibilitychange" in html
+        assert env["console_client"].get("/favicon.ico").status_code == 204
 
         # Verify all 9 distinct UI states exist in JS / HTML
         for state_name in (

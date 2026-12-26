@@ -4,13 +4,13 @@
 
 ## 1. Cài đặt
 
-Mở CMD trên Windows (hoặc tải gói ZIP `v1.2.0` đã kiểm chứng tại [GitHub Releases](https://github.com/losbancos/winowner-mcp/releases)):
+Mở CMD trên Windows (hoặc tải gói ZIP `v1.2.1` đã kiểm chứng tại [GitHub Releases](https://github.com/losbancos/winowner-mcp/releases)):
 
 ```cmd
-powershell -NoP -C "irm https://github.com/losbancos/winowner-mcp/raw/v1.2.0/go.ps1|iex"
+powershell -NoP -C "irm https://github.com/losbancos/winowner-mcp/raw/v1.2.1/go.ps1|iex"
 ```
 
-**THÀNH CÔNG**: bộ cài đã tự kiểm tra dịch vụ và xác thực trên máy. **THẤT BẠI**: xem thông báo lỗi. Không tắt phần mềm bảo mật.
+**THÀNH CÔNG**: bộ cài đã tự kiểm tra dịch vụ, xác thực cục bộ và tự mở giao diện 4 bước **WinOwner Setup Center**. **THẤT BẠI**: xem thông báo lỗi. Không tắt phần mềm bảo mật.
 
 Ghi chú: đối chiếu SHA-256 trên GitHub Releases trước khi chạy nếu cài thủ công từ ZIP.
 
@@ -34,7 +34,7 @@ Hai giá trị này có mục đích khác nhau; không phải hai API key. Ti�
 
 Xem [hướng dẫn thêm custom MCP server của OpenAI](https://developers.openai.com/api/docs/guides/custom-mcp-server). Kiểm tra thông tin plugin và quyền truy cập được yêu cầu. Giữ chế độ chỉ đọc (`read_only`) để nghiệm thu bước đầu.
 
-Authentication None không có nghĩa là bỏ xác thực phía máy; HTTP 401 có thể xuất hiện khi chưa được cấp quyền. Vì `Authentication: None` qua tunnel không mang danh tính client riêng nên luôn giới hạn ở chế độ chỉ đọc (`Read`). Để nâng lên quyền chủ máy (`Scoped` / `Owner`), ghép nối OAuth 2.1 rồi nhấp đúp `Open-SetupCenter.cmd` (tự động đăng nhập theo người dùng Windows, không cần nhập Admin Key) và bấm một nút **"Xác nhận cấp quyền chủ máy"** trong **WinOwner Setup Center** (hoặc `Grant-OwnerAccess.cmd`) — phiên đã duyệt tự duy trì qua các lần khởi động lại cho tới khi hết hạn hoặc bị thu hồi.
+Authentication None không có nghĩa là bỏ xác thực phía máy; HTTP 401 có thể xuất hiện khi chưa được cấp quyền. Kết nối luôn khởi đầu an toàn ở chế độ chỉ đọc (`Read`, `gateway_caller.token` bị khóa chỉ đọc). Để nâng lên quyền chủ máy (`Scoped` / `Owner`) trên tunnel riêng cá nhân 1 chủ máy, chỉ cần bấm một nút **"Xác nhận cấp quyền chủ máy"** ngay ở Bước 3 trong **WinOwner Setup Center** (`Open-SetupCenter.cmd`, tự động đăng nhập theo người dùng Windows) để cấp token phiên ký riêng hết hạn sau 8 giờ và thu hồi được bất cứ lúc nào (vẫn hỗ trợ OAuth 2.1 + `Grant-OwnerAccess.cmd` cho môi trường nhiều người dùng).
 
 ## 4. Quyền plugin (tùy chọn)
 
@@ -49,7 +49,7 @@ Nhấp đúp `Open-SetupCenter.cmd` để đi theo 4 bước trực quan (**Cài
 | `LOCAL_READY` (`LOCAL_INSTALL_PASS` / `CHECK_PASS`) | Dịch vụ và chặn ẩn danh HTTP 401 cục bộ sẵn sàng |
 | `TUNNEL_READY` (`TUNNEL_SETUP_PASS`) | Đường truyền sẵn sàng tại máy (chưa tính là đã nối ChatGPT) |
 | `CHATGPT_CONNECTED` | ChatGPT gọi thành công công cụ chỉ đọc thật |
-| `OWNER_VERIFIED` -> `OWNER_CONTROL_READY` | Chủ máy phê duyệt yêu cầu ghép nối OAuth 2.1 một lần trên máy |
+| `OWNER_VERIFIED` -> `OWNER_CONTROL_READY` | Chủ máy xác nhận cấp quyền một lần trên máy (Đường truyền riêng hoặc OAuth 2.1) |
 
 ```mermaid
 flowchart LR
@@ -60,7 +60,7 @@ flowchart LR
 
 ## Xử lý sự cố và ngắt kết nối
 
-Nhấn **Win + R**, mở `%LOCALAPPDATA%\WinOwnerMCP\v1.2.0` rồi dùng `Open-SetupCenter.cmd` để mở giao diện Setup Center (hoặc `Check-WinOwner.cmd` để kiểm tra nhanh).
+Nhấn **Win + R**, mở `%LOCALAPPDATA%\WinOwnerMCP\v1.2.1` rồi dùng `Open-SetupCenter.cmd` để mở giao diện Setup Center (hoặc `Check-WinOwner.cmd` để kiểm tra nhanh).
 
 `Disconnect-ChatGPT.cmd` ngắt tunnel cục bộ; `Uninstall-WinOwner.cmd` dừng và gỡ dịch vụ đã xác minh. Thu hồi quyền bất cứ lúc nào trong Setup Center hoặc `Revoke-OwnerAccess.cmd`. Không tự chuyển Full Control chỉ để sửa lỗi kết nối.
 

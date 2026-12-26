@@ -1,6 +1,6 @@
 <div align="center">
 
-# WinOwner MCP v1.2.0
+# WinOwner MCP v1.2.1
 
 **Không gian làm việc Windows của bạn, ngay trong ChatGPT.**
 
@@ -59,18 +59,18 @@ flowchart LR
 
 > Kiểm tra tệp phát hành và mã băm SHA-256 tại [GitHub Releases](https://github.com/losbancos/winowner-mcp/releases).
 
-Mở Command Prompt (**CMD**) trên Windows (hoặc giải nén gói ZIP phát hành `v1.2.0` và nhấp đúp `Install-WinOwner.cmd`):
+Mở Command Prompt (**CMD**) trên Windows (hoặc giải nén gói ZIP phát hành `v1.2.1` và nhấp đúp `Install-WinOwner.cmd`):
 
 ```cmd
-powershell -NoP -C "irm https://github.com/losbancos/winowner-mcp/raw/v1.2.0/go.ps1|iex"
+powershell -NoP -C "irm https://github.com/losbancos/winowner-mcp/raw/v1.2.1/go.ps1|iex"
 ```
 
-Mặc định, WinOwner cài đặt vào `%LOCALAPPDATA%\WinOwnerMCP\v1.2.0` ở chế độ `read_only`, tạo môi trường `.venv` riêng, đăng ký tác vụ Task Scheduler theo người dùng hiện tại, rồi tự kiểm tra `/health` và chặn truy cập ẩn danh HTTP `401` (`LOCAL_INSTALL_PASS` -> trạng thái `LOCAL_READY`). Nhấp đúp `Open-SetupCenter.cmd` (hoặc chạy `Check-WinOwner.cmd -OpenSetupCenter`) để mở trình hướng dẫn 4 bước **WinOwner Setup Center** song ngữ Việt/Anh (`http://127.0.0.1:8767/setup`) tự động đăng nhập theo tài khoản Windows hiện tại — không cần nhập Admin Key thủ công và không cần dùng dòng lệnh:
+Mặc định, WinOwner cài đặt vào `%LOCALAPPDATA%\WinOwnerMCP\v1.2.1` ở chế độ `read_only`, tạo môi trường `.venv` riêng, đăng ký tác vụ Task Scheduler theo người dùng hiện tại, tự kiểm tra `/health` và chặn truy cập ẩn danh HTTP `401` (`LOCAL_INSTALL_PASS` -> trạng thái `LOCAL_READY`), sau đó **tự động mở trình hướng dẫn 4 bước WinOwner Setup Center** (`http://127.0.0.1:8767/setup`) đã đăng nhập sẵn theo tài khoản Windows của bạn (hoặc nhấp đúp `Open-SetupCenter.cmd` bất cứ lúc nào — không cần nhập Admin Key thủ công và không cần dùng dòng lệnh):
 
 1. **Cài đặt (`LOCAL_READY`):** Tự động kiểm tra thành phần chạy, dịch vụ nền và cấu hình bảo mật cục bộ (hỗ trợ nút **Thử lại / Sửa chữa** nếu có lỗi).
-2. **Kết nối (`CHATGPT_CONNECTED`):** Nhập `Tunnel ID` và `API Key`, chọn chế độ **Chỉ xem (mặc định)** (`Authentication: None`) hoặc **Cho phép thao tác khi tôi xác nhận** (`OAuth 2.1`), và xác minh một câu lệnh đọc thật từ ChatGPT (không bao giờ báo xanh giả từ `/health` hay `/readyz`).
-3. **Xác nhận quyền (`OWNER_VERIFIED`):** Kiểm tra tên ứng dụng, mã xác nhận, phạm vi thư mục và thời hạn rồi bấm một nút **"Xác nhận cấp quyền chủ máy"** (hoặc giữ chế độ Chỉ xem an toàn) — không nhập `client_id` thủ công, không dán owner token.
-4. **Sẵn sàng (`OWNER_CONTROL_READY`):** Hiển thị trung thực mức quyền hiện tại (`Chỉ xem`, `Điều khiển theo thư mục`, hoặc `Toàn quyền chủ máy`), mở ChatGPT nhanh, sao chép 3 câu lệnh mẫu an toàn và có sẵn **Quản lý / Thu hồi quyền** cùng **Dừng khẩn cấp (Emergency Stop)**. Các công cụ kỹ thuật (chẩn đoán, nhật ký đã ẩn bí mật, cập nhật, khôi phục bản trước, cấu hình lại, gỡ cài đặt) được đặt gọn trong **Cài đặt nâng cao**.
+2. **Kết nối (`CHATGPT_CONNECTED`):** Dán `Tunnel ID` và `API Key` vào trình hướng dẫn (mặc định dùng **Đường truyền riêng / `Authentication: None`** — chế độ OAuth 2.1 cho nhiều người dùng được cất gọn trong tùy chọn thu gọn), rồi xác minh một câu lệnh đọc thật từ ChatGPT.
+3. **Xác nhận quyền (`OWNER_VERIFIED`):** Bấm một nút **"Xác nhận cấp quyền chủ máy"** ở Bước 3 (hoặc chọn **Theo thư mục / Scoped**, hoặc giữ chế độ Chỉ xem an toàn) — không nhập `client_id` thủ công, không dán owner token.
+4. **Sẵn sàng (`OWNER_CONTROL_READY`):** Hiển thị trung thực mức quyền hiện tại (`Chỉ xem`, `Theo thư mục`, hoặc `Toàn quyền chủ máy`), mở ChatGPT nhanh và có sẵn **Quản lý / Thu hồi quyền** cùng **Dừng khẩn cấp (Emergency Stop)**. Các công cụ kỹ thuật (chẩn đoán, nhật ký đã ẩn bí mật, cập nhật, khôi phục bản trước, cấu hình lại, gỡ cài đặt) nằm gọn trong **Cài đặt nâng cao**.
 
 ### Kết nối ChatGPT
 
@@ -85,6 +85,7 @@ Sử dụng đúng OpenAI organization và ChatGPT workspace được cấp phé
 1. **Đặt tên key:** nhập tên dễ nhận biết như `WinOwner MCP Runtime`.
 2. **Quyền API:** ảnh đang chọn `All` **để minh họa giao diện, không phải quyền bắt buộc**. Khi tạo khóa runtime thực tế, nên chọn `Restricted` với quyền **Tunnels Read + Use** nếu tài khoản hỗ trợ; quyền tạo hoặc sửa tunnel (**Tunnels Read + Manage**) dành riêng cho người quản trị được phép. `All` cấp quyền API rộng hơn nhu cầu của tunnel client. Xem [phân quyền chính thức của OpenAI](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels).
 3. **Tạo key:** bấm **Create secret key** và giữ khóa riêng tư (chỉ dùng cho `tunnel-client` trên máy; tuyệt đối không dán khóa vào khung chat, Git hoặc ảnh chụp màn hình).
+   - *Dùng gói ChatGPT Business?* Ở trang OpenAI API Platform, cứ giữ nguyên tổ chức `Personal` để tạo API key — bạn sẽ chọn **ChatGPT Business workspace** ngay ở Bước 2 (**Create tunnel**).
 
 #### Bước 2 · Tạo Tunnel riêng
 
@@ -93,10 +94,10 @@ Sử dụng đúng OpenAI organization và ChatGPT workspace được cấp phé
 ![Bước 2 — Tạo tunnel: đặt tên winowner-mcp, chọn tổ chức/workspace được phép và sao chép Tunnel ID](docs/assets/guide-02-vi.png)
 
 1. **Đặt tên tunnel:** nhập tên như `winowner-mcp` và mô tả ngắn như `WinOwner MCP`.
-2. **Chọn tổ chức và workspace:** dùng OpenAI organization được cấp phép và ChatGPT workspace tương ứng (với tài khoản cá nhân/một tổ chức, chọn tổ chức và workspace mặc định).
+2. **Chọn tổ chức và workspace:** chọn OpenAI organization được phép và đúng **ChatGPT workspace** cần dùng (bao gồm **Workspace Business** nếu bạn dùng gói Business; tài khoản cá nhân giữ nguyên mặc định).
 3. **Tạo tunnel:** bấm **Create**, sau đó sao chép `Tunnel ID` (`tunnel_...`).
 
-Tiếp theo, chạy `Connect-ChatGPT.cmd` trong `%LOCALAPPDATA%\WinOwnerMCP\v1.2.0` và nhập Runtime API key (ô nhập ẩn) cùng `Tunnel ID`. Runtime API key dùng để xác thực `tunnel-client`, còn `Tunnel ID` định danh đường kết nối.
+Tiếp theo, dán `Tunnel ID` và Runtime API key vào **WinOwner Setup Center** (`Open-SetupCenter.cmd`, tự mở sẵn sau khi cài đặt) rồi bấm **Kết nối và tiếp tục** (nếu muốn chạy qua dòng lệnh có thể dùng `Connect-ChatGPT.cmd` trong `%LOCALAPPDATA%\WinOwnerMCP\v1.2.1`).
 
 #### Bước 3 · Tạo Plugin trong ChatGPT
 
@@ -108,6 +109,7 @@ Tiếp theo, chạy `Connect-ChatGPT.cmd` trong `%LOCALAPPDATA%\WinOwnerMCP\v1.2
 2. **Nhập tên plugin:** điền `winowner-mcp` và mô tả ngắn nếu cần (ví dụ `remote desktop`).
 3. **Chọn Tunnel và dán ID:** chuyển **Connection** sang **Tunnel** rồi dán `Tunnel ID` đã tạo ở Bước 2.
 4. **Chọn Authentication và tạo plugin:** chọn **No authentication** cho **tunnel riêng cá nhân 1 chủ máy**. Kết nối luôn khởi đầu ở chế độ an toàn **`read_only` (`Read`)** (`gateway_caller.token` chỉ có quyền đọc). Để mở khóa quyền `Scoped` hoặc `Owner`, chỉ cần xác nhận một lần ngay trong **WinOwner Setup Center (Bước 3)** để cấp phiên token ký riêng hết hạn sau 8 giờ và thu hồi được bất cứ lúc nào (vẫn hỗ trợ OAuth 2.1 khi dùng nhiều client). Đọc cảnh báo rủi ro, đánh dấu xác nhận và bấm **Create as a plugin**.
+   - *Mẹo nhỏ:* Plugin tự thêm sẽ không hiện trên trang danh mục chung — hãy mở **Đoạn chat mới** rồi gõ `@<tên plugin>` để gọi ngay, hoặc bấm **Manage** (`chatgpt.com/settings/plugins-settings`). Sau khi duyệt quyền chủ máy ở Bước 3, bấm **Refresh** trong phần cài đặt plugin (hoặc tạo chat mới) để ChatGPT nạp đủ 34 công cụ.
 
 #### Bước 4 · Quyền Plugin (tùy chọn)
 
@@ -130,7 +132,7 @@ Bước này là **tùy chọn và không bắt buộc để kết nối**.
 | `LOCAL_INSTALL_PASS` / `LOCAL_READY` | Dịch vụ MCP cục bộ chạy ổn định và chặn ẩn danh HTTP `401` (`Local Service: Ready`) |
 | `TUNNEL_SETUP_PASS` / `TUNNEL_READY` | Tác vụ `tunnel-client` cục bộ đang chạy và `/readyz` phản hồi sẵn sàng (`Tunnel: Connected`, ChatGPT vẫn `Not Verified`) |
 | `CHATGPT_CONNECTED` | ChatGPT gọi thành công công cụ chỉ đọc thật qua MCP (`ChatGPT: Verified`) |
-| `OWNER_VERIFIED` / `OWNER_CONTROL_READY` | Đã phê duyệt yêu cầu ghép nối chủ máy OAuth 2.1 có xác minh trên máy (`Owner Identity: Verified`, `Permissions: Scoped` hoặc `Owner`) |
+| `OWNER_VERIFIED` / `OWNER_CONTROL_READY` | Chủ máy đã xác nhận cấp quyền một lần trên máy (qua Đường truyền riêng 1 chủ máy hoặc OAuth 2.1) (`Owner Identity: Verified`, `Permissions: Scoped` hoặc `Owner`) |
 
 Các mức kiểm tra này độc lập với nhau. Luôn kiểm thử bằng tác vụ chỉ đọc an toàn trên workspace kiểm thử trước khi phê duyệt quyền ghi hoặc quyền owner trong **WinOwner Setup Center**.
 
@@ -184,7 +186,7 @@ WinOwner tách biệt cơ chế bảo vệ thành 3 lớp kiểm tra độc lậ
 2. **Xác thực và chính sách backend WinOwner (lớp gateway):** bắt buộc có thông tin xác thực caller/tunnel hợp lệ, mặc định `read_only`, tách biệt xác thực chủ máy OAuth (`Grant-OwnerAccess.cmd`) khỏi khóa tunnel dùng chung, đồng thời kiểm tra phạm vi đường dẫn và capability grant ở mọi lượt gọi tool.
 3. **Kiểm soát của hệ điều hành Windows (lớp OS):** tiến trình chạy dưới tài khoản người dùng chuẩn; quyền NTFS và UAC của Windows luôn có hiệu lực.
 
-Các tiện ích quản trị cục bộ trong `%LOCALAPPDATA%\WinOwnerMCP\v1.2.0`:
+Các tiện ích quản trị cục bộ trong `%LOCALAPPDATA%\WinOwnerMCP\v1.2.1`:
 
 - **WinOwner Setup Center (`Open-SetupCenter.cmd` -> `http://127.0.0.1:8767/setup`):** trình hướng dẫn 4 bước giao diện Windows Fluent Light song ngữ Việt/Anh (**Cài đặt -> Kết nối -> Xác nhận quyền -> Sẵn sàng**), tự động đăng nhập theo người dùng Windows hiện tại (không cần nhập Admin Key thủ công), xác nhận 1 nút **Xác nhận cấp quyền chủ máy**, nút **Dừng khẩn cấp (Emergency Stop)**, và ngăn **Cài đặt nâng cao** chứa bảng trạng thái 6 hàng, nhật ký đã ẩn bí mật, sửa chữa, kiểm tra cập nhật, khôi phục bản trước (Rollback), cấu hình lại Tunnel và gỡ cài đặt sạch. Cũng có thể mở qua `Check-WinOwner.cmd -OpenSetupCenter`.
 - `Check-WinOwner.cmd`: kiểm tra dịch vụ cục bộ, chặn ẩn danh HTTP `401`, trạng thái sẵn sàng của tunnel và bảng trạng thái 4 bước (`-Json`).

@@ -11,8 +11,8 @@ $ErrorActionPreference='Stop'
 $root=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $base=Join-Path $env:TEMP ('winowner-upgrade-smoke-'+[Guid]::NewGuid().ToString('N'))
 $legacy=Join-Path $base 'v1.1.0'
-$current=Join-Path $base 'v1.2.0'
-$zip=Join-Path $root 'dist\winowner-mcp-v1.2.0.zip'
+$current=Join-Path $base 'v1.2.1'
+$zip=Join-Path $root 'dist\winowner-mcp-v1.2.1.zip'
 $taskName="WinOwnerMCP-$Port"
 if(Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue){throw "Cannot test occupied task $taskName"}
 if(Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue){throw 'Cannot test occupied port'}
@@ -22,10 +22,10 @@ New-Item -ItemType Directory -Path $legacy -Force | Out-Null
 $canonicalBase=(Get-Item -LiteralPath $base).FullName
 $base=$canonicalBase
 $legacy=Join-Path $base 'v1.1.0'
-$current=Join-Path $base 'v1.2.0'
+$current=Join-Path $base 'v1.2.1'
 $passed=$false
 try{
-    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Build-ReleasePackage.ps1') -ProjectRoot $root -Version v1.2.0
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Build-ReleasePackage.ps1') -ProjectRoot $root -Version v1.2.1
     if($LASTEXITCODE -ne 0){throw 'Failed to package isolated release'}
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     [IO.Compression.ZipFile]::ExtractToDirectory($zip,$legacy)
@@ -58,7 +58,7 @@ try{
     if(@($restoredTask.Actions)[0].Arguments.IndexOf((Join-Path $legacy 'scripts\Run-WinOwnerMcp.py'),[StringComparison]::OrdinalIgnoreCase) -lt 0){throw 'Rollback task did not return to previous root'}
     if([IO.File]::ReadAllText($marker) -ne 'isolated fixture: preserve previous settings'){throw 'Rollback modified previous settings'}
     Write-Host 'FAILED_UPGRADE_ROLLBACK_PASS'
-    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'go.ps1') -ArchivePath $zip -ExpectedArchiveSha256 $digest -InstallRoot $current -LegacyInstallRoot $legacy -UpgradeConfirmed -NoPythonInstall -Port $Port
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'go.ps1') -ArchivePath $zip -ExpectedArchiveSha256 $digest -InstallRoot $current -LegacyInstallRoot $legacy -UpgradeConfirmed -NoPythonInstall -NoOpenSetup -Port $Port
     if($LASTEXITCODE -ne 0){throw 'Upgrader returned nonzero'}
     $after=Invoke-RestMethod "http://127.0.0.1:$Port/health" -TimeoutSec 5
     if($after.profile -ne 'read_only' -or $after.require_autonomous_auth -ne $true){throw 'New local service violates security profile'}
@@ -70,7 +70,7 @@ try{
     if([IO.File]::ReadAllText($marker) -ne 'isolated fixture: preserve previous settings'){throw 'Upgrade modified previous settings'}
     $newMarker=Join-Path $current 'repair-test-settings.txt'
     [IO.File]::WriteAllText($newMarker,'isolated fixture: preserve current settings')
-    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'go.ps1') -InstallRoot $current -LegacyInstallRoot (Join-Path $base 'no-legacy') -NoPythonInstall -Port $Port
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'go.ps1') -InstallRoot $current -LegacyInstallRoot (Join-Path $base 'no-legacy') -NoPythonInstall -NoOpenSetup -Port $Port
     if($LASTEXITCODE -ne 0){throw 'Same-version repair failed'}
     if([IO.File]::ReadAllText($newMarker) -ne 'isolated fixture: preserve current settings'){throw 'Repair modified current settings'}
     Write-Host 'SAME_VERSION_REPAIR_PASS'

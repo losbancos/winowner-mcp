@@ -16,7 +16,7 @@ from urllib.parse import unquote, urlsplit
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-RELEASE_VERSION = "v1.2.0"
+RELEASE_VERSION = "v1.2.1"
 
 # Ensure child Windows PowerShell 5.1 processes do not inherit PowerShell 7 PSModulePath from pwsh CI runners.
 os.environ.pop("PSModulePath", None)
@@ -638,7 +638,7 @@ def test_exact_irm_pipe_iex_entrypoint_without_install(tmp_path: Path) -> None:
         )
         assert result.returncode == 0, (result.stdout, result.stderr)
         assert "DRY_RUN_PASS" in result.stdout
-        assert "refs/tags/v1.2.0.zip" in result.stdout
+        assert f"refs/tags/{RELEASE_VERSION}.zip" in result.stdout
         assert "LOCAL_INSTALL_PASS" not in result.stdout
         assert requests == ["/go.ps1"]
         assert not (fake_appdata / "WinOwnerMCP").exists()

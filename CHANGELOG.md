@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.2.1 — Onboarding polish & live Business E2E fixes (2026-12-26)
+
+- Auto-launch **WinOwner Setup Center** directly from `go.ps1` after interactive Windows install (opt-out with `-NoOpenSetup`; skipped automatically in CI/non-interactive runs) and spawn detached persistent Setup Center processes from `Open-SetupCenter.cmd` with auto-derived `--console-port` (`port - 1`).
+- Collapsed the multi-user OAuth selector on Step 2A so single-owner users never hit an accidental `401` mismatch with `No authentication` on ChatGPT Plugins.
+- Added explicit inline status feedback on Step 2B's **Check now** button (eliminating silent screen flashes), updated the sample read-only verification prompt to match read-only tools, added a Step 4 refresh tip for all 34 Owner tools, and added a `204` `/favicon.ico` route.
+- Aligned `README.md`, `README.vi.md`, `docs/START_HERE.vi.md`, and `docs/AUTH_NONE.vi.md` with Single-Owner Private Tunnel approval and added ChatGPT Business workspace guidance.
+
 ## v1.2.0 — ChatGPT owner-first onboarding (2026-12-23)
 
 - Migrated the official public repository to `losbancos/winowner-mcp`.

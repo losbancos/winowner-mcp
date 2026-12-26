@@ -341,7 +341,7 @@ def compute_setup_center_state(
     from runtime.release_identity import get_release_identity
 
     rel_id = get_release_identity()
-    current_version = str(rel_id.get("release_version") or "v1.2.0")
+    current_version = str(rel_id.get("release_version") or "v1.2.1")
 
     pol = getattr(gw, "policy", None)
     profile_name = str(getattr(pol, "profile", "read_only")) if pol is not None else "read_only"
@@ -610,7 +610,7 @@ def compute_setup_center_state(
 
     return {
         "ok": True,
-        "schema_version": "1.2.0",
+        "schema_version": "1.2.1",
         "state": current_state,
         "ui_state": ui_state,
         "last_delegation_status": last_delegation_status,
@@ -651,8 +651,8 @@ def compute_setup_center_state(
             "tools_list_observed": bool(cg_raw.get("tools_list_observed", False)) and not tunnel_explicitly_disconnected,
             "last_handshake_client": cg_raw.get("last_handshake_client"),
             "last_handshake_at": cg_raw.get("last_handshake_at"),
-            "verification_prompt_en": "Use WinOwner to list my workspaces and check read-only computer status",
-            "verification_prompt_vi": "Dùng WinOwner liệt kê danh sách workspace và trạng thái máy tính của tôi (chỉ đọc)",
+            "verification_prompt_en": "Use WinOwner to list my approved workspaces and current tasks (read-only)",
+            "verification_prompt_vi": "Dùng WinOwner liệt kê danh sách workspace và tác vụ hiện có (chỉ đọc)",
         },
         "owner_identity": {
             "state": "Verified" if has_verified_owner else "Pending",
@@ -700,7 +700,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WinOwner Setup Center — v1.2.0</title>
+  <title>WinOwner Setup Center — v1.2.1</title>
   <style>
     :root {
       color-scheme: light;
@@ -1349,6 +1349,22 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
       align-items: center;
       gap: 8px;
       min-width: 0;
+    }
+    .quiet-status-note {
+      margin-top: 8px;
+      padding: 8px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--info-border);
+      background: var(--info-bg);
+      color: var(--info-text);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .s4-owner-hint {
+      margin: 0 0 12px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--text-muted);
     }
     .live-dot {
       width: 8px;
@@ -2014,19 +2030,19 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
               </div>
             </div>
 
-            <div class="field-group">
-              <span class="field-label" id="lbl-access-mode">Mức truy cập ban đầu</span>
-              <div class="mode-inline" role="radiogroup" aria-labelledby="lbl-access-mode">
+            <details class="fluent-details" id="s2a-mode-details" style="margin-bottom:12px;">
+              <summary id="lbl-access-mode">Chế độ kết nối: Đường truyền riêng (mặc định)</summary>
+              <div class="mode-inline" role="radiogroup" aria-labelledby="lbl-access-mode" style="margin-top:8px;">
                 <label class="mode-opt selected" id="mode-card-readonly">
                   <input type="radio" name="connect_auth_mode" id="mode-radio-auth-none" value="auth_none" checked />
-                  <span id="mode-readonly-title">Chỉ xem (mặc định)</span>
+                  <span id="mode-readonly-title">Đường truyền riêng (mặc định)</span>
                 </label>
                 <label class="mode-opt" id="mode-card-confirm">
                   <input type="radio" name="connect_auth_mode" id="mode-radio-oauth" value="oauth" />
-                  <span id="mode-confirm-title">Cho phép thao tác khi tôi xác nhận</span>
+                  <span id="mode-confirm-title">Xác thực nhiều người dùng (nâng cao)</span>
                 </label>
               </div>
-            </div>
+            </details>
 
             <button type="submit" class="btn btn-primary btn-full" id="btn-submit-connect">Kết nối và tiếp tục</button>
 
@@ -2112,9 +2128,9 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
                 <div class="callout-title" id="s2b-plugin-ok-text">Đã kết nối ứng dụng trên ChatGPT</div>
               </div>
             </div>
-            <p class="step2b-lead" id="s2b-prompt-lead">Gửi câu lệnh kiểm tra chỉ đọc bên dưới trong ChatGPT để hoàn tất kết nối.</p>
+            <p class="step2b-lead" id="s2b-prompt-lead">Mở đoạn chat mới trên ChatGPT, gõ @ chọn plugin WinOwner vừa tạo rồi gửi câu lệnh chỉ đọc bên dưới — trang này sẽ tự chuyển bước.</p>
             <div class="prompt-row">
-              <span class="prompt-text" id="s2b-test-prompt">Dùng WinOwner liệt kê danh sách workspace và trạng thái máy tính của tôi (chỉ đọc)</span>
+              <span class="prompt-text" id="s2b-test-prompt">Dùng WinOwner liệt kê danh sách workspace và tác vụ hiện có (chỉ đọc)</span>
               <button type="button" class="btn btn-sm" id="btn-copy-verify-prompt">Sao chép</button>
             </div>
             <a href="https://chatgpt.com/?q=" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-full" id="btn-open-chatgpt-prompt">
@@ -2131,6 +2147,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
             </span>
             <button type="button" class="btn btn-link btn-sm" id="btn-verify-conn" style="padding:2px 4px;">Kiểm tra ngay</button>
           </div>
+          <div class="quiet-status-note hidden" id="s2b-check-feedback" aria-live="polite"></div>
         </div>
       </section>
 
@@ -2216,6 +2233,8 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
           </div>
         </div>
 
+        <p class="s4-owner-hint hidden" id="s4-owner-hint">Đã bật đủ 34 công cụ chủ máy. Nếu ChatGPT chưa thấy công cụ mới, hãy mở Plugin settings → Refresh hoặc tạo đoạn chat mới.</p>
+
         <a href="https://chatgpt.com" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-full" id="btn-open-chatgpt">Mở ChatGPT</a>
 
         <button type="button" class="btn btn-full" id="btn-upgrade-access" style="margin-top:10px;">Nâng cấp quyền truy cập</button>
@@ -2237,7 +2256,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
 
   <!-- Minimal Footer: Version, Language, Optional Theme -->
   <footer class="wizard-footer" aria-label="Footer">
-    <span id="footer-version">WinOwner v1.2.0</span>
+    <span id="footer-version">WinOwner v1.2.1</span>
     <div class="footer-controls">
       <button type="button" class="footer-btn" id="lang-toggle-btn" aria-label="Switch language VI or EN">
         <span class="lang-seg active" id="lang-seg-vi">VI</span>
@@ -2363,7 +2382,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
             <svg class="adv-acc-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
           </summary>
           <div class="adv-acc-body">
-            <div style="font-size:12px; color:var(--text-muted); margin-bottom:8px;" id="adv-version-meta">Version: v1.2.0</div>
+            <div style="font-size:12px; color:var(--text-muted); margin-bottom:8px;" id="adv-version-meta">Version: v1.2.1</div>
             <div class="adv-action-row">
               <button type="button" class="btn btn-sm" id="btn-adv-repair">Sửa chữa dịch vụ</button>
               <button type="button" class="btn btn-sm" id="btn-adv-updates">Kiểm tra cập nhật</button>
@@ -2522,9 +2541,9 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
         placeholderKey: 'Nhập API Key của bạn',
         btnShow: 'Hiện',
         btnHide: 'Ẩn',
-        lblAccessMode: 'Mức truy cập ban đầu',
-        modeRoTitle: 'Chỉ xem (mặc định)',
-        modeConfirmTitle: 'Cho phép thao tác khi tôi xác nhận',
+        lblAccessMode: 'Chế độ kết nối: Đường truyền riêng (mặc định)',
+        modeRoTitle: 'Đường truyền riêng (mặc định)',
+        modeConfirmTitle: 'Xác thực nhiều người dùng (nâng cao)',
         btnConnect: 'Kết nối và tiếp tục',
         btnConnecting: 'Đang kết nối...',
         btnRetry: 'Thử lại',
@@ -2544,8 +2563,8 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
         s2bOpenChatGpt: 'Mở trang kết nối ChatGPT',
         s2bPluginGuide: 'Xem hướng dẫn có ảnh minh họa',
         s2bPluginOk: 'Đã kết nối ứng dụng trên ChatGPT',
-        s2bPromptLead: 'Mở ChatGPT, bật ứng dụng WinOwner trong khung chat rồi gửi câu lệnh chỉ đọc bên dưới — trang này sẽ tự chuyển bước.',
-        s2bTestPrompt: 'Dùng WinOwner liệt kê danh sách workspace và trạng thái máy tính của tôi (chỉ đọc)',
+        s2bPromptLead: 'Mở đoạn chat mới trên ChatGPT, gõ @ chọn plugin WinOwner vừa tạo rồi gửi câu lệnh chỉ đọc bên dưới — trang này sẽ tự chuyển bước.',
+        s2bTestPrompt: 'Dùng WinOwner liệt kê danh sách workspace và tác vụ hiện có (chỉ đọc)',
         s2bOpenPrompt: 'Mở ChatGPT và gửi câu lệnh thử',
         s2rBadge: 'Đường truyền đang tạm dừng',
         s2rLead: 'Đường truyền đã được lưu sẵn trên máy. WinOwner có thể khởi động lại ngay mà không cần nhập lại API Key.',
@@ -2556,6 +2575,10 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
         s2bWaitTool: 'Tự động chuyển bước ngay khi ChatGPT phản hồi',
         s2bConnected: 'Đã xác minh kết nối · Đang chuyển bước...',
         btnVerifyConn: 'Kiểm tra ngay',
+        btnVerifyingConn: 'Đang kiểm tra...',
+        s2bCheckWaitPlugin: 'Chưa thấy ChatGPT gọi tới đường truyền. Kiểm tra lại Tunnel ID trong ChatGPT Plugins (hoặc bấm Manage) rồi thử lại.',
+        s2bCheckWaitTool: 'Đã thấy plugin trên ChatGPT, nhưng chưa nhận được câu lệnh đọc. Mở đoạn chat mới, gõ @ chọn plugin vừa tạo rồi gửi câu lệnh mẫu ở trên.',
+        s4OwnerHint: 'Đã bật đủ 34 công cụ chủ máy. Nếu ChatGPT chưa thấy công cụ mới, hãy mở Plugin settings → Refresh hoặc tạo đoạn chat mới.',
         guidePrev: 'Trước',
         guideNext: 'Tiếp theo',
         guideDone: 'Đóng hướng dẫn',
@@ -2687,9 +2710,9 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
         placeholderKey: 'Enter your API Key',
         btnShow: 'Show',
         btnHide: 'Hide',
-        lblAccessMode: 'Initial access mode',
-        modeRoTitle: 'View-only (default)',
-        modeConfirmTitle: 'Allow actions when I confirm',
+        lblAccessMode: 'Connection mode: Private tunnel (default)',
+        modeRoTitle: 'Private tunnel (default)',
+        modeConfirmTitle: 'Multi-user authentication (advanced)',
         btnConnect: 'Connect and continue',
         btnConnecting: 'Connecting...',
         btnRetry: 'Try again',
@@ -2709,8 +2732,8 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
         s2bOpenChatGpt: 'Open ChatGPT Plugins',
         s2bPluginGuide: 'View illustrated step-by-step guide',
         s2bPluginOk: 'App connected in ChatGPT',
-        s2bPromptLead: 'Open ChatGPT, enable the WinOwner app in chat, and send the read-only prompt below — this page advances automatically.',
-        s2bTestPrompt: 'Use WinOwner to list my workspaces and check read-only computer status',
+        s2bPromptLead: 'Open a new chat in ChatGPT, type @ to pick your WinOwner plugin, and send the read-only prompt below — this page advances automatically.',
+        s2bTestPrompt: 'Use WinOwner to list my approved workspaces and current tasks (read-only)',
         s2bOpenPrompt: 'Open ChatGPT & send test prompt',
         s2rBadge: 'Saved connection paused',
         s2rLead: 'Your connection is already saved on this PC. WinOwner can restart it right away without re-entering your API Key.',
@@ -2721,6 +2744,10 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
         s2bWaitTool: 'Automatically advancing as soon as ChatGPT responds',
         s2bConnected: 'Connection verified · Advancing...',
         btnVerifyConn: 'Check now',
+        btnVerifyingConn: 'Checking...',
+        s2bCheckWaitPlugin: 'No ChatGPT connection seen yet. Check your Tunnel ID in ChatGPT Plugins (or click Manage) and try again.',
+        s2bCheckWaitTool: 'Plugin detected in ChatGPT, waiting for your first read prompt. Open a new chat, type @ to pick your plugin, and send the sample prompt above.',
+        s4OwnerHint: 'All 34 owner tools are active. If ChatGPT still shows fewer tools, open Plugin settings → Refresh or start a new chat.',
         guidePrev: 'Back',
         guideNext: 'Next',
         guideDone: 'Done',
@@ -3131,6 +3158,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
 
       setText('s4-title', T('s4Title'));
       setText('s4-subtitle', T('s4Subtitle'));
+      setText('s4-owner-hint', T('s4OwnerHint'));
       setText('s4-lbl-conn', T('s4LblConn'));
       setText('s4-val-conn', T('s4ValConn'));
       setText('s4-lbl-perm', T('s4LblPerm'));
@@ -3650,6 +3678,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
       }
 
       // Show Upgrade button when at READ level (not E-STOP); hide once SCOPED/OWNER is active
+      showEl('s4-owner-hint', isControl);
       showEl('btn-upgrade-access', !isControl && !(st && st.emergency_stop));
       showEl('btn-revoke-inline', isControl);
       if (!isControl) showEl('revoke-confirm-wrap', false);
@@ -3684,9 +3713,9 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
       const ep = st.effective_permissions || {};
       setText('det-permissions', (ep.enabled_tiers || ['READ']).join(', '));
       const vi = st.version_info || {};
-      const verStr = (vi.current_version || 'v1.2.0') + (vi.update_available ? (' -> ' + vi.latest_version) : '');
+      const verStr = (vi.current_version || 'v1.2.1') + (vi.update_available ? (' -> ' + vi.latest_version) : '');
       setText('det-version', verStr);
-      setText('footer-version', 'WinOwner ' + (vi.current_version || 'v1.2.0'));
+      setText('footer-version', 'WinOwner ' + (vi.current_version || 'v1.2.1'));
       setText('adv-version-meta', 'Version: ' + verStr + (vi.git_sha ? (' · ' + String(vi.git_sha).slice(0, 8)) : ''));
       setText('adv-guidance-box', (st.guidance && st.guidance[currentLang]) || '');
 
@@ -3944,30 +3973,56 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
 
     async function runVerifyConnection(fromStep4 = false) {
       const btn = document.getElementById(fromStep4 ? 'btn-test-conn' : 'btn-verify-conn');
-      if (btn) btn.disabled = true;
+      if (btn) {
+        btn.disabled = true;
+        if (!fromStep4) btn.textContent = T('btnVerifyingConn');
+      }
       try {
         const res = await apiCall('/setup/api/actions/verify-connection', 'POST', {});
         uiOverrideState = null;
-        if (res.state_snapshot) {
-          if (!fromStep4 && res.state_snapshot.chatgpt_connection && res.state_snapshot.chatgpt_connection.verified_read_tool_call) {
+        const snap = res.state_snapshot || null;
+        const cgSnap = (snap && snap.chatgpt_connection) || {};
+        const verified = Boolean(cgSnap.verified_read_tool_call || (res.summary && res.summary.chatgpt_verified));
+        const handshake = Boolean(cgSnap.handshake_observed || cgSnap.tools_list_observed);
+        if (snap) {
+          if (!fromStep4 && verified) {
             manualStepView = null;
           }
-          renderState(res.state_snapshot);
+          renderState(snap);
         }
         if (fromStep4) {
           const fb = document.getElementById('s4-test-feedback');
-          const ok = Boolean(res.summary && res.summary.chatgpt_verified);
-          fb.className = 'callout ' + (ok ? 'success' : 'warn');
-          fb.textContent = ok ? T('s4TestOk') : T('s4TestWait');
+          fb.className = 'callout ' + (verified ? 'success' : 'warn');
+          fb.textContent = verified ? T('s4TestOk') : T('s4TestWait');
+        } else {
+          const fb2 = document.getElementById('s2b-check-feedback');
+          if (fb2) {
+            if (verified) {
+              fb2.textContent = '';
+              showEl('s2b-check-feedback', false);
+            } else {
+              fb2.textContent = handshake ? T('s2bCheckWaitTool') : T('s2bCheckWaitPlugin');
+              showEl('s2b-check-feedback', true);
+            }
+          }
         }
       } catch (e) {
         if (fromStep4) {
           const fb = document.getElementById('s4-test-feedback');
           fb.className = 'callout danger';
           fb.textContent = e.message;
+        } else {
+          const fb2 = document.getElementById('s2b-check-feedback');
+          if (fb2) {
+            fb2.textContent = e.message || T('s2bCheckWaitPlugin');
+            showEl('s2b-check-feedback', true);
+          }
         }
       } finally {
-        if (btn) btn.disabled = false;
+        if (btn) {
+          btn.disabled = false;
+          if (!fromStep4) btn.textContent = T('btnVerifyConn');
+        }
       }
     }
 
@@ -4033,7 +4088,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
         if (res.state_snapshot) renderState(res.state_snapshot);
         const s = res.summary || {};
         const msg = (currentLang === 'vi' ? s.message_vi : s.message_en) ||
-          (s.update_available ? ('Update: ' + s.latest_version) : ('Current: ' + (s.current_version || 'v1.2.0')));
+          (s.update_available ? ('Update: ' + s.latest_version) : ('Current: ' + (s.current_version || 'v1.2.1')));
         showAdvFeedback(s.update_available ? 'info' : 'success', msg);
       } catch (e) {
         showAdvFeedback('danger', e.message);
@@ -4751,6 +4806,10 @@ def register_setup_center_routes(
             path="/",
         )
         return resp
+
+    @app.get("/favicon.ico")
+    async def setup_center_favicon() -> Response:
+        return Response(status_code=204, headers={"Cache-Control": "public, max-age=86400"})
 
     @app.get("/setup", response_class=HTMLResponse)
     @app.get("/console/setup", response_class=HTMLResponse)
@@ -5837,7 +5896,7 @@ def register_setup_center_routes(
         from runtime.release_identity import get_release_identity
 
         rel_id = get_release_identity()
-        current_ver = str(rel_id.get("release_version") or "v1.2.0")
+        current_ver = str(rel_id.get("release_version") or "v1.2.1")
 
         candidate_ver = str(body.get("candidate_version") or "").strip()
         if candidate_ver and _parse_semver_tuple(candidate_ver) is None:

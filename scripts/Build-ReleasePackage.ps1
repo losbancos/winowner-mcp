@@ -9,7 +9,7 @@
        patterns (`sk-`, `PRIVATE KEY`, unredacted `Bearer` tokens, raw `dpapi_blob`).
     3. Stages the clean release tree with `.gitkeep` placeholders for runtime directories.
     4. Builds:
-         - `D:\ExampleProjects\Windows-MCP-Agent\dist\winowner-mcp-v1.2.0.zip`
+         - `D:\ExampleProjects\Windows-MCP-Agent\dist\winowner-mcp-v1.2.1.zip`
          - `D:\ExampleProjects\Windows-MCP-Agent\dist\release-manifest.json`
          - `D:\ExampleProjects\Windows-MCP-Agent\dist\SHA256SUMS.txt`
 #>
@@ -18,7 +18,7 @@ param(
     [string]$ProjectRoot = "",
     [string]$OutputDir = "",
     [string]$AttestationPath = "",
-    [string]$Version = "v1.2.0",
+    [string]$Version = "v1.2.1",
     [switch]$RequireAttestation,
     [switch]$DryRun
 )

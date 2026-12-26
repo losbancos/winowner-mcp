@@ -8,7 +8,7 @@ set "WINOWNER_EXIT=0"
 
 echo.
 echo ===============================================
-echo   WinOwner MCP v1.2.0 - CÀI ĐẶT WINDOWS
+echo   WinOwner MCP v1.2.1 - CÀI ĐẶT WINDOWS
 echo ===============================================
 echo.
 if not exist "%WINOWNER_SETUP%" (
@@ -33,8 +33,8 @@ if not "%WINOWNER_EXIT%"=="0" (
 ) else (
     echo ===============================================
     echo [THÀNH CÔNG] WinOwner MCP đã cài trên máy.
-    echo Chưa kết nối ChatGPT. Xem docs\START_HERE.vi.md.
-    echo Nhấp đúp Check-WinOwner.cmd để kiểm tra.
+    echo Nhấp đúp Open-SetupCenter.cmd để mở giao diện 4 bước kết nối ChatGPT.
+    echo Nhấp đúp Check-WinOwner.cmd nếu cần kiểm tra lại.
     echo ===============================================
 )
 :finish

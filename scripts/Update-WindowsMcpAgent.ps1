@@ -111,7 +111,7 @@ function Get-InstalledVersionTag {
             }
         } catch {}
     }
-    return "v1.2.0"
+    return "v1.2.1"
 }
 
 function Test-ProtectedLocalStateRelativePath {
@@ -253,7 +253,7 @@ if ($CheckOnly) {
     $cmp = Compare-SemVerTag -Candidate $latestVersion -Current $currentVersion
     $updateAvail = ($cmp -gt 0)
     $checkReport = [ordered]@{
-        schema_version               = "1.2.0"
+        schema_version               = "1.2.1"
         generated_at                 = (Get-Date).ToString("o")
         script                       = "Update-WindowsMcpAgent.ps1"
         mode                         = "CHECK_ONLY"

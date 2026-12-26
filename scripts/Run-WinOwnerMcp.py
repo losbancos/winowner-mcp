@@ -485,7 +485,7 @@ def build_setup_center_action_hooks(
         from runtime.release_identity import get_release_identity
 
         rel_id = get_release_identity()
-        current_ver = str(rel_id.get("release_version") or "v1.2.0")
+        current_ver = str(rel_id.get("release_version") or "v1.2.1")
 
         req = urllib.request.Request(
             _GITHUB_RELEASES_LATEST_URL,
@@ -979,8 +979,49 @@ def open_setup_center(
         running = False
 
     if not running:
-        start_setup_center(port=port, console_port=console_port, profile=profile, open_browser=True)
-        return
+        # Spawn a detached background Setup Center process so closing CMD/installer never kills the UI.
+        pyw = ROOT / ".venv" / "Scripts" / "pythonw.exe"
+        exe = str(pyw if pyw.is_file() else Path(sys.executable))
+        flags = 0
+        for name in ("DETACHED_PROCESS", "CREATE_NEW_PROCESS_GROUP", "CREATE_NO_WINDOW"):
+            flags |= int(getattr(subprocess, name, 0))
+        try:
+            subprocess.Popen(
+                [
+                    exe,
+                    "-u",
+                    str(Path(__file__).resolve()),
+                    "--setup-center",
+                    "--port",
+                    str(port),
+                    "--console-port",
+                    str(console_port),
+                    "--profile",
+                    str(profile),
+                ],
+                cwd=str(ROOT),
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                creationflags=flags,
+                close_fds=True,
+            )
+        except Exception:
+            start_setup_center(port=port, console_port=console_port, profile=profile, open_browser=True)
+            return
+
+        deadline = time.time() + 10.0
+        while time.time() < deadline:
+            try:
+                with urllib.request.urlopen(health_url, timeout=1.0) as resp:
+                    if resp.status == 200:
+                        running = True
+                        break
+            except Exception:
+                time.sleep(0.25)
+        if not running:
+            webbrowser.open(f"http://127.0.0.1:{console_port}/setup")
+            return
 
     admin_path = resolve_owner_admin_token_path(db_path=db_path)
     if not admin_path.is_file():
@@ -1019,18 +1060,23 @@ if __name__ == "__main__":
     parser.add_argument("--profile", choices=("read_only", "owner_full_control"), default="read_only")
     parser.add_argument("--setup-center", action="store_true", help="Launch local loopback WinOwner Setup Center UI")
     parser.add_argument("--open-setup", action="store_true", help="Open Setup Center via single-use local Windows-user handoff")
-    parser.add_argument("--console-port", type=int, default=8767, help="Loopback port for WinOwner Setup Center UI")
+    parser.add_argument("--console-port", type=int, default=None, help="Loopback port for WinOwner Setup Center UI")
     parser.add_argument("--open-browser", action="store_true", help="Open WinOwner Setup Center in default browser")
     args = parser.parse_args(_normalize_cli_argv(sys.argv[1:]))
     if not 1024 <= args.port <= 65535:
         parser.error("port must be between 1024 and 65535")
+    effective_console_port = (
+        args.console_port
+        if args.console_port is not None
+        else (8767 if args.port == 8768 else max(1024, args.port - 1))
+    )
     if args.open_setup:
-        if not 1024 <= args.console_port <= 65535:
+        if not 1024 <= effective_console_port <= 65535:
             parser.error("console-port must be between 1024 and 65535")
-        open_setup_center(args.port, args.console_port, args.profile)
+        open_setup_center(args.port, effective_console_port, args.profile)
     elif args.setup_center:
-        if not 1024 <= args.console_port <= 65535:
+        if not 1024 <= effective_console_port <= 65535:
             parser.error("console-port must be between 1024 and 65535")
-        start_setup_center(args.port, args.console_port, args.profile, args.open_browser)
+        start_setup_center(args.port, effective_console_port, args.profile, args.open_browser)
     else:
         start(args.port, args.profile)

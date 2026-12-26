@@ -10,7 +10,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Ref = 'v1.2.0',
+    [string]$Ref = 'v1.2.1',
     [ValidateRange(1024,65535)][int]$Port = 8768,
     [string]$InstallRoot = '',
     [string]$ArchivePath = '',
@@ -19,13 +19,14 @@ param(
     [switch]$OwnerFullControl,
     [string]$LegacyInstallRoot = '',
     [switch]$UpgradeConfirmed,
+    [switch]$NoOpenSetup,
     [switch]$DryRun
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $project = 'losbancos/winowner-mcp'
-$display = 'WinOwner MCP v1.2.0'
+$display = 'WinOwner MCP v1.2.1'
 if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) {
     throw 'Windows 10/11 is required.'
 }
@@ -33,7 +34,7 @@ if ($Ref -notmatch '^[a-zA-Z0-9_./-]+$' -or $Ref.Contains('..') -or $Ref.StartsW
     throw 'Invalid repository reference.'
 }
 if (-not $InstallRoot) {
-    $InstallRoot = Join-Path $env:LOCALAPPDATA 'WinOwnerMCP\v1.2.0'
+    $InstallRoot = Join-Path $env:LOCALAPPDATA 'WinOwnerMCP\v1.2.1'
 }
 $InstallRoot = [IO.Path]::GetFullPath($InstallRoot)
 $archiveUrl = "https://github.com/$project/archive/refs/tags/$Ref.zip"
@@ -160,10 +161,17 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Post-install local health/auth verification failed.' }
     Write-Host ''
     Write-Host '[SUCCESS] WinOwner MCP is installed and local checks passed.' -ForegroundColor Green
+    $openSetupCmd = Join-Path $InstallRoot 'Open-SetupCenter.cmd'
+    Write-Host "Setup Center (4-step UI): $openSetupCmd"
     Write-Host "Troubleshooting (only if needed): $InstallRoot\Check-WinOwner.cmd"
     Write-Host "English guide: $InstallRoot\README.md"
     Write-Host "Vietnamese guide: $InstallRoot\README.vi.md"
-    Write-Host 'ChatGPT: not connected yet. See the connection guide; privileged tools require separate owner authorization.'
+    Write-Host 'ChatGPT: not connected yet. Complete Steps 2-3 in WinOwner Setup Center; owner tools require your confirmation.'
+    $isCiEnv = ($env:CI -eq 'true' -or $env:CI -eq '1' -or $env:GITHUB_ACTIONS -eq 'true' -or $env:WINOWNER_NO_BROWSER -eq '1')
+    if ((-not $NoOpenSetup) -and (-not $isCiEnv) -and [Environment]::UserInteractive -and (Test-Path -LiteralPath $openSetupCmd -PathType Leaf)) {
+        Write-Host 'Opening WinOwner Setup Center in your browser...' -ForegroundColor Cyan
+        & $openSetupCmd -Port $Port
+    }
 } catch {
     if ($legacyStopped) {
         Write-Warning 'New install failed. Attempting verified rollback to previous version.'
