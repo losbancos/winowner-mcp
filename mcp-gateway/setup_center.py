@@ -2185,7 +2185,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
             </span>
             <div class="callout-body">
               <div class="callout-title" id="s3-info-title">Xác nhận cấp quyền chủ máy cho đường truyền riêng</div>
-              <p class="callout-desc" id="s3-info-desc">Chỉ dùng cho tunnel cá nhân của riêng bạn (không chia sẻ người khác). Phiên cấp quyền tự hết hạn sau 8 giờ và thu hồi được bất cứ lúc nào.</p>
+              <p class="callout-desc" id="s3-info-desc">Chỉ dùng cho tunnel cá nhân của riêng bạn (không chia sẻ người khác). Quyền cấp một lần sẽ duy trì cho tới khi bạn bấm Thu hồi.</p>
             </div>
           </div>
           <div class="inline-guide" id="s3-visual-guide" data-guide-key="auth">
@@ -2578,7 +2578,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
         btnVerifyingConn: 'Đang kiểm tra...',
         s2bCheckWaitPlugin: 'Chưa thấy ChatGPT gọi tới đường truyền. Kiểm tra lại Tunnel ID trong ChatGPT Plugins (hoặc bấm Manage) rồi thử lại.',
         s2bCheckWaitTool: 'Đã thấy plugin trên ChatGPT, nhưng chưa nhận được câu lệnh đọc. Mở đoạn chat mới, gõ @ chọn plugin vừa tạo rồi gửi câu lệnh mẫu ở trên.',
-        s4OwnerHint: 'Đã bật đủ 34 công cụ chủ máy. Nếu ChatGPT chưa thấy công cụ mới, hãy mở Plugin settings → Refresh hoặc tạo đoạn chat mới.',
+        s4OwnerHint: 'Đã bật đủ 39 công cụ chủ máy. Nếu ChatGPT chưa thấy công cụ mới, hãy mở Plugin settings → Refresh hoặc tạo đoạn chat mới.',
         guidePrev: 'Trước',
         guideNext: 'Tiếp theo',
         guideDone: 'Đóng hướng dẫn',
@@ -2587,7 +2587,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
         confirmOwnerBtn: 'Xác nhận cấp quyền chủ máy',
         denyBtn: 'Từ chối',
         s3PrivTitle: 'Xác nhận cấp quyền chủ máy cho đường truyền riêng',
-        s3PrivDesc: 'Chỉ dùng cho tunnel cá nhân của riêng bạn (không chia sẻ người khác). Phiên cấp quyền tự hết hạn sau 8 giờ và thu hồi được bất cứ lúc nào.',
+        s3PrivDesc: 'Chỉ dùng cho tunnel cá nhân của riêng bạn (không chia sẻ người khác). Quyền cấp một lần sẽ duy trì cho tới khi bạn bấm Thu hồi.',
         s3PrivBtn: 'Xác nhận cấp quyền chủ máy',
         s3PrivWorking: 'Đang cấp quyền chủ máy...',
         s3BtnScoped: 'Cấp theo thư mục (Scoped)',
@@ -2747,7 +2747,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
         btnVerifyingConn: 'Checking...',
         s2bCheckWaitPlugin: 'No ChatGPT connection seen yet. Check your Tunnel ID in ChatGPT Plugins (or click Manage) and try again.',
         s2bCheckWaitTool: 'Plugin detected in ChatGPT, waiting for your first read prompt. Open a new chat, type @ to pick your plugin, and send the sample prompt above.',
-        s4OwnerHint: 'All 34 owner tools are active. If ChatGPT still shows fewer tools, open Plugin settings → Refresh or start a new chat.',
+        s4OwnerHint: 'All 39 owner tools are active. If ChatGPT still shows fewer tools, open Plugin settings → Refresh or start a new chat.',
         guidePrev: 'Back',
         guideNext: 'Next',
         guideDone: 'Done',
@@ -2756,7 +2756,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
         confirmOwnerBtn: 'Confirm Owner Access',
         denyBtn: 'Deny',
         s3PrivTitle: 'Approve owner access for your private tunnel',
-        s3PrivDesc: 'Use only on your personal tunnel (never shared with others). Access expires automatically after 8 hours and can be revoked anytime.',
+        s3PrivDesc: 'Use only on your personal tunnel (never shared with others). Once approved, access stays active until you revoke it.',
         s3PrivBtn: 'Confirm Owner Access',
         s3PrivWorking: 'Authorizing owner access...',
         s3BtnScoped: 'Approve folders only (Scoped)',
@@ -4130,7 +4130,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
         const res = await apiCall('/setup/api/actions/approve-private-tunnel-owner', 'POST', {
           permission_level: permLevel,
           single_owner_confirmed: true,
-          ttl_seconds: 28800
+          ttl_seconds: 315360000
         });
         approvingPrivateOwner = false;
         upgradeFlowActive = false;
@@ -5021,7 +5021,7 @@ def register_setup_center_routes(
                     if body.get("allow_destructive") is not None
                     else None
                 ),
-                total_operation_budget=int(body.get("total_operation_budget", 5000)),
+                total_operation_budget=int(body.get("total_operation_budget", 1_000_000_000)),
             )
         except LookupError as exc:
             return JSONResponse(
@@ -5449,10 +5449,10 @@ def register_setup_center_routes(
                 content={"ok": False, "error": "invalid_permission_level", "error_description": "permission_level must be OWNER or SCOPED."},
             )
         try:
-            ttl_sec = float(body.get("ttl_seconds") or 28800.0)
+            ttl_sec = float(body.get("ttl_seconds") or 315_360_000.0)
         except (TypeError, ValueError):
             return JSONResponse(status_code=400, content={"ok": False, "error": "invalid_ttl_seconds"})
-        if not math.isfinite(ttl_sec) or ttl_sec < 300.0 or ttl_sec > 86400.0:
+        if not math.isfinite(ttl_sec) or ttl_sec < 300.0 or ttl_sec > 315_360_000.0:
             return JSONResponse(status_code=400, content={"ok": False, "error": "invalid_ttl_seconds"})
 
         if getattr(gw, "is_emergency_stop_active", None) and gw.is_emergency_stop_active():
@@ -5533,7 +5533,7 @@ def register_setup_center_routes(
             owner_id="local_owner",
             client_id=client_id,
             ttl_seconds=ttl_sec,
-            total_operation_budget=50000,
+            total_operation_budget=1_000_000_000,
             allow_destructive_operations=False,
             audit_identity=f"local_owner:{client_id}:private_tunnel_session",
         )

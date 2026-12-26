@@ -61,6 +61,9 @@ def _safe_user_home() -> Path:
         return Path(os.getenv("USERPROFILE") or os.getenv("HOME") or tempfile.gettempdir())
 
 
+PERSISTENT_OWNER_TTL_SECONDS = 315_360_000.0  # 10 years (active until explicitly revoked)
+PERSISTENT_OWNER_OPERATION_BUDGET = 1_000_000_000
+
 DEFAULT_BACKEND_ENV_FILE = Path(
     os.getenv(
         "WINDOWS_MCP_BACKEND_ENV_FILE",
@@ -962,16 +965,16 @@ class _SQLiteOAuthPersistence:
         allowed_paths: list[str] | None = None,
         owner_id: str = "local_owner",
         client_id: str = "chatgpt_web_owner_client",
-        ttl_seconds: float = 28800.0,
-        total_operation_budget: int = 5000,
+        ttl_seconds: float = PERSISTENT_OWNER_TTL_SECONDS,
+        total_operation_budget: int = PERSISTENT_OWNER_OPERATION_BUDGET,
         allow_destructive_operations: bool = False,
         audit_identity: str = "local_owner",
         delegation_id: str | None = None,
     ) -> dict[str, Any]:
-        if ttl_seconds <= 0 or ttl_seconds > 86400.0:
-            raise ValueError("Owner durable delegation ttl_seconds must be bounded (0 < ttl <= 86400s)")
-        if total_operation_budget <= 0 or total_operation_budget > 100000:
-            raise ValueError("Owner durable delegation total_operation_budget must be bounded (1 <= budget <= 100000)")
+        if ttl_seconds <= 0 or ttl_seconds > PERSISTENT_OWNER_TTL_SECONDS:
+            raise ValueError(f"Owner durable delegation ttl_seconds must be bounded (0 < ttl <= {int(PERSISTENT_OWNER_TTL_SECONDS)}s)")
+        if total_operation_budget <= 0 or total_operation_budget > PERSISTENT_OWNER_OPERATION_BUDGET:
+            raise ValueError(f"Owner durable delegation total_operation_budget must be bounded (1 <= budget <= {PERSISTENT_OWNER_OPERATION_BUDGET})")
         if not secret or len(str(secret).strip()) < 16 or str(secret).strip() == "default_secret":
             raise ValueError("Invalid or unconfigured OAuth signing key for durable delegation")
         now = time.time()
@@ -1916,7 +1919,7 @@ class _SQLiteOAuthPersistence:
         requested_tiers: list[str] | None = None,
         requested_workspaces: list[str] | None = None,
         requested_capabilities: list[str] | None = None,
-        requested_ttl_seconds: float = 28800.0,
+        requested_ttl_seconds: float = PERSISTENT_OWNER_TTL_SECONDS,
         allow_destructive: bool = False,
         challenge_ttl_seconds: float = 300.0,
     ) -> dict[str, Any]:
@@ -1969,7 +1972,7 @@ class _SQLiteOAuthPersistence:
         else:
             ws_list = [str(PROJECT_ROOT.resolve())]
 
-        req_ttl = min(max(60.0, float(requested_ttl_seconds or 28800.0)), 86400.0)
+        req_ttl = min(max(60.0, float(requested_ttl_seconds or PERSISTENT_OWNER_TTL_SECONDS)), PERSISTENT_OWNER_TTL_SECONDS)
         ch_ttl = min(max(1.0, float(challenge_ttl_seconds or 300.0)), 600.0)
         now = time.time()
         expires_at = now + ch_ttl
@@ -2088,7 +2091,7 @@ class _SQLiteOAuthPersistence:
             "requested_tiers": tiers,
             "requested_workspaces": workspaces,
             "requested_capabilities": caps,
-            "requested_ttl_seconds": float(row_dict.get("requested_ttl_seconds") or 28800.0),
+            "requested_ttl_seconds": float(row_dict.get("requested_ttl_seconds") or PERSISTENT_OWNER_TTL_SECONDS),
             "allow_destructive": bool(row_dict.get("allow_destructive")),
             "refusal_reason": row_dict.get("refusal_reason") or "",
             "created_at": float(row_dict["created_at"]),

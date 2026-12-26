@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.3.2 — Persistent Single-Owner approval until revoked (2026-12-26)
+
+- Removed the 8-hour (`28800s` / `86400s`) expiration cap on Single-Owner Private Tunnel approval and Owner durable delegations: once confirmed locally in Setup Center Step 3, access now defaults to a 10-year persistent grant (`315,360,000s`, `1,000,000,000` operation budget) that stays active until explicitly revoked.
+- Preserved instant revocation (`Revoke-OwnerAccess` / Setup Center) and fail-closed `EMERGENCY_STOP` enforcement, and kept fresh installs strictly `read_only` (14 tools) until approved.
+- Updated Setup Center Step 4 Owner tool hint from `34` to `39` tools and aligned EN/VI docs with persistent approval until revoked.
+
 ## v1.3.1 — Headless subprocess execution under pythonw.exe (2026-12-26)
 
 - Enforced `CREATE_NO_WINDOW` (`0x08000000`), `stdin=subprocess.DEVNULL`, `-NoLogo`, and `STARTF_USESHOWWINDOW` (`SW_HIDE`) in `runtime/process_runner.py` (`execute_powershell_tree` / `agent_powershell_execute`) and all internal `powershell.exe`, `git.exe`, `taskkill.exe`, `icacls.exe`, and `rg.exe` subprocess spawns across `backend/`, `mcp-gateway/`, `runtime/`, and `scripts/Run-WinOwnerMcp.py` so background `pythonw.exe` services never flash console windows or steal desktop focus.

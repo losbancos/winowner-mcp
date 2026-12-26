@@ -32,7 +32,7 @@ function Write-SetupResult([string]$state, [string]$mode) {
     $resultPath = Join-Path $root "WinOwner-SETUP-RESULT.txt"
     $stepState = if ($state -eq "LOCAL_INSTALL_PASS") { "LOCAL_READY" } else { "UNVERIFIED" }
     $lines = @(
-        "WinOwner MCP v1.3.1",
+        "WinOwner MCP v1.3.2",
         "Windows install status: $state",
         "Four-step state: $stepState",
         "Local profile: $mode",

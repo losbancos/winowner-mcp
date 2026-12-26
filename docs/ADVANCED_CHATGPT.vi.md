@@ -1,4 +1,4 @@
-# WinOwner MCP 1.3.1 — kết nối ChatGPT nâng cao
+# WinOwner MCP 1.3.2 — kết nối ChatGPT nâng cao
 
 Dành cho người quản lý ChatGPT/OpenAI Platform. Trước tiên phải cài local theo [START_HERE](START_HERE.vi.md).
 

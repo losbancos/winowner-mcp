@@ -600,7 +600,7 @@ def cmd_provision_owner_delegation(args: argparse.Namespace) -> int:
 
     grant_id_explicit = args.grant_id or f"grant_owner_{int(time.time())}"
     delegation_id_explicit = getattr(args, "delegation_id", None) or f"odd_prov_{int(time.time())}"
-    delegation_ttl = float(getattr(args, "delegation_ttl", 28800.0))
+    delegation_ttl = float(getattr(args, "delegation_ttl", 315360000.0))
     total_budget = int(getattr(args, "total_budget", 5000))
     created_grants: list[dict[str, Any]] = []
 
@@ -1007,7 +1007,7 @@ def cmd_cutover(args: argparse.Namespace) -> int:
             cutover_paths.insert(0, r)
     grant_id = f"grant_owner_prod_{int(time.time())}"
     delegation_id = f"odd_prod_{int(time.time())}"
-    delegation_ttl = float(getattr(args, "delegation_ttl", 28800.0))
+    delegation_ttl = float(getattr(args, "delegation_ttl", 315360000.0))
     total_budget = int(getattr(args, "total_budget", 5000))
 
     for db_path in (Path(args.oauth_db).resolve(), Path(args.tasks_db).resolve()):
@@ -1261,7 +1261,7 @@ def cmd_approve_challenge(args: argparse.Namespace) -> int:
             "allowed_paths": del_rec.get("allowed_paths_list", []),
             "expires_at": float((verified_p or {}).get("exp", time.time() + 3600)),
             "grant_expires_at": float(grant_rec.get("expires_at", time.time() + 900)),
-            "delegation_expires_at": float(del_rec.get("expires_at", time.time() + 28800)),
+            "delegation_expires_at": float(del_rec.get("expires_at", time.time() + 315360000)),
             "total_operation_budget": int(del_rec.get("total_operation_budget", 5000)),
             "allow_destructive_operations": bool(del_rec.get("allow_destructive_operations", False)),
             "max_uses": int(grant_rec.get("max_uses", 100)),
@@ -1333,7 +1333,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_prov.add_argument("--allowed-paths", nargs="*", default=None)
     p_prov.add_argument("--token-ttl", type=int, default=3600)
     p_prov.add_argument("--grant-ttl", type=int, default=900)
-    p_prov.add_argument("--delegation-ttl", type=float, default=28800.0)
+    p_prov.add_argument("--delegation-ttl", type=float, default=315360000.0)
     p_prov.add_argument("--total-budget", type=int, default=5000)
     p_prov.add_argument("--max-uses", type=int, default=25)
     p_prov.add_argument("--grant-id", default=None)
@@ -1362,7 +1362,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_cut.add_argument("--client-id", default="chatgpt_web_owner_client")
     p_cut.add_argument("--token-ttl", type=int, default=3600)
     p_cut.add_argument("--grant-ttl", type=int, default=900)
-    p_cut.add_argument("--delegation-ttl", type=float, default=28800.0)
+    p_cut.add_argument("--delegation-ttl", type=float, default=315360000.0)
     p_cut.add_argument("--total-budget", type=int, default=5000)
     p_cut.add_argument("--max-uses", type=int, default=50)
 

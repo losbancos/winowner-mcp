@@ -4,10 +4,10 @@
 
 ## 1. Cài đặt
 
-Mở CMD trên Windows (hoặc tải gói ZIP `v1.3.1` đã kiểm chứng tại [GitHub Releases](https://github.com/losbancos/winowner-mcp/releases)):
+Mở CMD trên Windows (hoặc tải gói ZIP `v1.3.2` đã kiểm chứng tại [GitHub Releases](https://github.com/losbancos/winowner-mcp/releases)):
 
 ```cmd
-powershell -NoP -C "irm https://github.com/losbancos/winowner-mcp/raw/v1.3.1/go.ps1|iex"
+powershell -NoP -C "irm https://github.com/losbancos/winowner-mcp/raw/v1.3.2/go.ps1|iex"
 ```
 
 **THÀNH CÔNG**: bộ cài đã tự kiểm tra dịch vụ, xác thực cục bộ và tự mở giao diện 4 bước **WinOwner Setup Center**. **THẤT BẠI**: xem thông báo lỗi. Không tắt phần mềm bảo mật.
@@ -34,7 +34,7 @@ Hai giá trị này có mục đích khác nhau; không phải hai API key. Ti�
 
 Xem [hướng dẫn thêm custom MCP server của OpenAI](https://developers.openai.com/api/docs/guides/custom-mcp-server). Kiểm tra thông tin plugin và quyền truy cập được yêu cầu. Giữ chế độ chỉ đọc (`read_only`) để nghiệm thu bước đầu.
 
-Authentication None không có nghĩa là bỏ xác thực phía máy; HTTP 401 có thể xuất hiện khi chưa được cấp quyền. Kết nối luôn khởi đầu an toàn ở chế độ chỉ đọc (`Read`, `gateway_caller.token` bị khóa chỉ đọc). Để nâng lên quyền chủ máy (`Scoped` / `Owner`) trên tunnel riêng cá nhân 1 chủ máy, chỉ cần bấm một nút **"Xác nhận cấp quyền chủ máy"** ngay ở Bước 3 trong **WinOwner Setup Center** (`Open-SetupCenter.cmd`, tự động đăng nhập theo người dùng Windows) để cấp token phiên ký riêng hết hạn sau 8 giờ và thu hồi được bất cứ lúc nào (vẫn hỗ trợ OAuth 2.1 + `Grant-OwnerAccess.cmd` cho môi trường nhiều người dùng).
+Authentication None không có nghĩa là bỏ xác thực phía máy; HTTP 401 có thể xuất hiện khi chưa được cấp quyền. Kết nối luôn khởi đầu an toàn ở chế độ chỉ đọc (`Read`, `gateway_caller.token` bị khóa chỉ đọc). Để nâng lên quyền chủ máy (`Scoped` / `Owner`) trên tunnel riêng cá nhân 1 chủ máy, chỉ cần bấm một nút **"Xác nhận cấp quyền chủ máy"** ngay ở Bước 3 trong **WinOwner Setup Center** (`Open-SetupCenter.cmd`, tự động đăng nhập theo người dùng Windows) để cấp khóa chủ máy ký riêng duy trì cho tới khi bạn thu hồi (vẫn hỗ trợ OAuth 2.1 + `Grant-OwnerAccess.cmd` cho môi trường nhiều người dùng).
 
 ## 4. Quyền plugin (tùy chọn)
 
@@ -60,7 +60,7 @@ flowchart LR
 
 ## Xử lý sự cố và ngắt kết nối
 
-Nhấn **Win + R**, mở `%LOCALAPPDATA%\WinOwnerMCP\v1.3.1` rồi dùng `Open-SetupCenter.cmd` để mở giao diện Setup Center (hoặc `Check-WinOwner.cmd` để kiểm tra nhanh).
+Nhấn **Win + R**, mở `%LOCALAPPDATA%\WinOwnerMCP\v1.3.2` rồi dùng `Open-SetupCenter.cmd` để mở giao diện Setup Center (hoặc `Check-WinOwner.cmd` để kiểm tra nhanh).
 
 `Disconnect-ChatGPT.cmd` ngắt tunnel cục bộ; `Uninstall-WinOwner.cmd` dừng và gỡ dịch vụ đã xác minh. Thu hồi quyền bất cứ lúc nào trong Setup Center hoặc `Revoke-OwnerAccess.cmd`. Không tự chuyển Full Control chỉ để sửa lỗi kết nối.
 

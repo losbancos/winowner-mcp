@@ -1,6 +1,6 @@
 <div align="center">
 
-# WinOwner MCP v1.3.1
+# WinOwner MCP v1.3.2
 
 **Your Windows workspace, available in ChatGPT.**
 
@@ -59,13 +59,13 @@ flowchart LR
 
 > Verify release artifacts and SHA-256 checksums on [GitHub Releases](https://github.com/losbancos/winowner-mcp/releases).
 
-Open Windows Command Prompt (**CMD**) (or extract the verified `v1.3.1` release ZIP and double-click `Install-WinOwner.cmd`):
+Open Windows Command Prompt (**CMD**) (or extract the verified `v1.3.2` release ZIP and double-click `Install-WinOwner.cmd`):
 
 ```cmd
-powershell -NoP -C "irm https://github.com/losbancos/winowner-mcp/raw/v1.3.1/go.ps1|iex"
+powershell -NoP -C "irm https://github.com/losbancos/winowner-mcp/raw/v1.3.2/go.ps1|iex"
 ```
 
-By default, WinOwner installs into `%LOCALAPPDATA%\WinOwnerMCP\v1.3.1` in `read_only` mode, creates dependencies in an isolated `.venv`, registers a per-user Task Scheduler startup task, verifies local `/health` and anonymous HTTP `401` enforcement (`LOCAL_INSTALL_PASS` -> state `LOCAL_READY`), and **automatically opens the bilingual WinOwner Setup Center** (`http://127.0.0.1:8767/setup`) signed in for your Windows account (or double-click `Open-SetupCenter.cmd` anytime — zero manual Admin Key entry and no terminal required):
+By default, WinOwner installs into `%LOCALAPPDATA%\WinOwnerMCP\v1.3.2` in `read_only` mode, creates dependencies in an isolated `.venv`, registers a per-user Task Scheduler startup task, verifies local `/health` and anonymous HTTP `401` enforcement (`LOCAL_INSTALL_PASS` -> state `LOCAL_READY`), and **automatically opens the bilingual WinOwner Setup Center** (`http://127.0.0.1:8767/setup`) signed in for your Windows account (or double-click `Open-SetupCenter.cmd` anytime — zero manual Admin Key entry and no terminal required):
 
 1. **Setup (`LOCAL_READY`):** Automatic check confirms local runtime, background service, and security boundary are ready (with one-click **Retry / Repair** if anything is missing).
 2. **Connect (`CHATGPT_CONNECTED`):** Paste your `Tunnel ID` and `API Key` into the wizard (defaults to personal Private Tunnel / `Authentication: None` — multi-user OAuth 2.1 stays tucked inside the collapsed connection mode option) and verify a real read-only tool call from ChatGPT.
@@ -97,7 +97,7 @@ Use an approved OpenAI organization and ChatGPT workspace. The four illustrated 
 2. **Select organization and workspace:** choose the authorized OpenAI organization and target **ChatGPT workspace** (including your **ChatGPT Business workspace** if using Business; for personal/single-org setups, keep your default organization and workspace).
 3. **Create the tunnel:** click **Create**, then copy the generated `Tunnel ID` (`tunnel_...`).
 
-Next, paste your `Tunnel ID` and Runtime API key into **WinOwner Setup Center** (`Open-SetupCenter.cmd`, opened automatically after install) and click **Connect and continue** (optional CLI fallback: `Connect-ChatGPT.cmd` in `%LOCALAPPDATA%\WinOwnerMCP\v1.3.1`).
+Next, paste your `Tunnel ID` and Runtime API key into **WinOwner Setup Center** (`Open-SetupCenter.cmd`, opened automatically after install) and click **Connect and continue** (optional CLI fallback: `Connect-ChatGPT.cmd` in `%LOCALAPPDATA%\WinOwnerMCP\v1.3.2`).
 
 #### Step 3 · Create the ChatGPT Plugin
 
@@ -108,7 +108,7 @@ Next, paste your `Tunnel ID` and Runtime API key into **WinOwner Setup Center** 
 1. **Open the custom connector dialog:** click **Add > Add custom MCP server** on the ChatGPT Plugins page.
 2. **Enter plugin details:** enter `winowner-mcp` and an optional short description (e.g., `remote desktop`).
 3. **Select Tunnel & paste the ID:** switch **Connection** to **Tunnel** and paste your `Tunnel ID` from Step 2.
-4. **Authentication & confirmation:** keep **Authentication** on **No authentication** for your **personal single-owner private tunnel**. Connections start in safe **`read_only` (`Read`)** mode (`gateway_caller.token` stays read-only). To unlock `Scoped` or `Owner` capabilities, confirm access once locally in **WinOwner Setup Center (Step 3)** — issuing a dedicated, revocable 8-hour signed session token separate from `gateway_caller.token` (OAuth 2.1 with host pairing remains supported for multi-client setups). Read the trust warning, check **I understand and want to continue**, and click **Create as a plugin**.
+4. **Authentication & confirmation:** keep **Authentication** on **No authentication** for your **personal single-owner private tunnel**. Connections start in safe **`read_only` (`Read`)** mode (`gateway_caller.token` stays read-only). To unlock `Scoped` or `Owner` capabilities, confirm access once locally in **WinOwner Setup Center (Step 3)** — issuing a dedicated, revocable signed owner token separate from `gateway_caller.token` that stays active until you revoke it (OAuth 2.1 with host pairing remains supported for multi-client setups). Read the trust warning, check **I understand and want to continue**, and click **Create as a plugin**.
    - *Tip:* Custom plugins do not appear on the main Plugins store list — open a **New chat** and type `@<your-plugin-name>`, or click **Manage** (`chatgpt.com/settings/plugins-settings`). After approving Owner access in Step 3, click **Refresh** in Plugin settings (or open a new chat) so ChatGPT loads all 34 tools.
 
 #### Step 4 · Plugin Permissions (optional)
@@ -186,7 +186,7 @@ WinOwner separates controls into three independent layers:
 2. **WinOwner backend authorization (gateway layer):** requires authenticated caller/tunnel credentials, enforces `read_only` by default, isolates OAuth owner pairing (`Grant-OwnerAccess.cmd`) from shared tunnel credentials, and validates path/workspace scopes and capability grants on every tool call.
 3. **Windows host controls (OS layer):** runs under your unprivileged Windows user account; standard Windows NTFS permissions and UAC continue to apply.
 
-Local management utilities in `%LOCALAPPDATA%\WinOwnerMCP\v1.3.1`:
+Local management utilities in `%LOCALAPPDATA%\WinOwnerMCP\v1.3.2`:
 
 - **WinOwner Setup Center (`Open-SetupCenter.cmd` -> `http://127.0.0.1:8767/setup`):** bilingual (VI/EN) Native Windows Fluent Light 4-step onboarding wizard (**Setup -> Connect -> Authorize -> Ready**) with zero-manual-Admin-Key current-Windows-user handoff, single-button **Confirm Owner Access**, **Emergency Stop**, and an **Advanced Settings** drawer housing the 6-row live status table, redacted logs, repair, verified release updates, rollback, tunnel reconfiguration, and clean uninstall. Also launchable via `Check-WinOwner.cmd -OpenSetupCenter`.
 - `Check-WinOwner.cmd`: verify local service health, anonymous `401` enforcement, local tunnel readiness, and the live 4-step state machine summary (`-Json` supported).
