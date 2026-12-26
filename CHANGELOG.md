@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.3.3 — Remove artificial TTL/budget ceilings from Owner delegations (2026-12-26)
+
+- Replaced the placeholder 10-year / 1-billion-op constants (`PERSISTENT_OWNER_TTL_SECONDS`, `PERSISTENT_OWNER_OPERATION_BUDGET`) with true uncapped semantics: `expires_at = 0.0` (no expiry), `total_operation_budget = 0` (unlimited operations), and `exp = 0` on Single-Owner Private Tunnel tokens.
+- Updated SQLite revocation storage (`mcp-gateway/http_server.py`, `runtime/oauth_store.py`) so `expires_at = 0.0` revocation entries are permanent and never pruned.
+- Updated `runtime/coding_tools.py`, `mcp-gateway/setup_center.py`, and `scripts/manage_owner_delegation.py` to treat `0` as uncapped while preserving finite expiry/budget enforcement whenever explicitly requested, plus instant revocation and fail-closed `EMERGENCY_STOP`.
+- Updated `tests/test_persistent_owner_approval.py` to verify `exp == 0`, `expires_at == 0.0`, `total_operation_budget == 0`, non-expiring status API fields, and permanent revocation surviving `prune_expired_revocations()`.
+
 ## v1.3.2 — Persistent Single-Owner approval until revoked (2026-12-26)
 
 - Removed the 8-hour (`28800s` / `86400s`) expiration cap on Single-Owner Private Tunnel approval and Owner durable delegations: once confirmed locally in Setup Center Step 3, access now defaults to a 10-year persistent grant (`315,360,000s`, `1,000,000,000` operation budget) that stays active until explicitly revoked.

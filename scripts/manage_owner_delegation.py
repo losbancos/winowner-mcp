@@ -600,8 +600,8 @@ def cmd_provision_owner_delegation(args: argparse.Namespace) -> int:
 
     grant_id_explicit = args.grant_id or f"grant_owner_{int(time.time())}"
     delegation_id_explicit = getattr(args, "delegation_id", None) or f"odd_prov_{int(time.time())}"
-    delegation_ttl = float(getattr(args, "delegation_ttl", 315360000.0))
-    total_budget = int(getattr(args, "total_budget", 5000))
+    delegation_ttl = float(getattr(args, "delegation_ttl", 0.0))
+    total_budget = int(getattr(args, "total_budget", 0))
     created_grants: list[dict[str, Any]] = []
 
     for db_path in db_paths:
@@ -769,7 +769,7 @@ def cmd_check_installed_owner(args: argparse.Namespace) -> int:
                    (owner, client, delegation_id, grant_id, jti, token)):
             raise ValueError("Incomplete bundle")
         now = time.time()
-        if not float(bundle["expires_at"]) > now:
+        if float(bundle["expires_at"]) > 0.0 and not float(bundle["expires_at"]) > now:
             print("OWNER_BUNDLE_EXPIRED")
             return 1
         conn = sqlite3.connect(db.as_uri() + "?mode=ro", uri=True, timeout=5)
@@ -786,7 +786,7 @@ def cmd_check_installed_owner(args: argparse.Namespace) -> int:
             ).fetchone()
             revoked = conn.execute(
                 "SELECT 1 FROM oauth_revocations WHERE token_id IN (?, ?) "
-                "AND expires_at >= ?", (jti, token, now),
+                "AND (expires_at = 0 OR expires_at >= ?)", (jti, token, now),
             ).fetchone()
         finally:
             conn.close()
@@ -797,7 +797,7 @@ def cmd_check_installed_owner(args: argparse.Namespace) -> int:
         if revoked or delegation[2] or grant[4]:
             print("OWNER_BUNDLE_REVOKED")
             return 1
-        if not float(delegation[3]) > now:
+        if float(delegation[3]) > 0.0 and not float(delegation[3]) > now:
             print("OWNER_BUNDLE_EXPIRED")
             return 1
     except (OSError, ValueError, KeyError, TypeError, OverflowError, sqlite3.Error):
@@ -1007,8 +1007,8 @@ def cmd_cutover(args: argparse.Namespace) -> int:
             cutover_paths.insert(0, r)
     grant_id = f"grant_owner_prod_{int(time.time())}"
     delegation_id = f"odd_prod_{int(time.time())}"
-    delegation_ttl = float(getattr(args, "delegation_ttl", 315360000.0))
-    total_budget = int(getattr(args, "total_budget", 5000))
+    delegation_ttl = float(getattr(args, "delegation_ttl", 0.0))
+    total_budget = int(getattr(args, "total_budget", 0))
 
     for db_path in (Path(args.oauth_db).resolve(), Path(args.tasks_db).resolve()):
         store = _SQLiteOAuthPersistence(db_path)
@@ -1062,7 +1062,7 @@ def cmd_cutover(args: argparse.Namespace) -> int:
                 "allowed_tools": allowed_tools,
                 "allowed_paths": cutover_paths,
                 "expires_at": verified["exp"],
-                "delegation_expires_at": time.time() + delegation_ttl,
+                "delegation_expires_at": (time.time() + delegation_ttl) if delegation_ttl > 0 else 0.0,
                 "total_operation_budget": total_budget,
                 "allow_destructive_operations": True,
             },
@@ -1261,8 +1261,8 @@ def cmd_approve_challenge(args: argparse.Namespace) -> int:
             "allowed_paths": del_rec.get("allowed_paths_list", []),
             "expires_at": float((verified_p or {}).get("exp", time.time() + 3600)),
             "grant_expires_at": float(grant_rec.get("expires_at", time.time() + 900)),
-            "delegation_expires_at": float(del_rec.get("expires_at", time.time() + 315360000)),
-            "total_operation_budget": int(del_rec.get("total_operation_budget", 5000)),
+            "delegation_expires_at": float(del_rec.get("expires_at", 0.0)),
+            "total_operation_budget": int(del_rec.get("total_operation_budget", 0)),
             "allow_destructive_operations": bool(del_rec.get("allow_destructive_operations", False)),
             "max_uses": int(grant_rec.get("max_uses", 100)),
         }
@@ -1333,8 +1333,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_prov.add_argument("--allowed-paths", nargs="*", default=None)
     p_prov.add_argument("--token-ttl", type=int, default=3600)
     p_prov.add_argument("--grant-ttl", type=int, default=900)
-    p_prov.add_argument("--delegation-ttl", type=float, default=315360000.0)
-    p_prov.add_argument("--total-budget", type=int, default=5000)
+    p_prov.add_argument("--delegation-ttl", type=float, default=0.0)
+    p_prov.add_argument("--total-budget", type=int, default=0)
     p_prov.add_argument("--max-uses", type=int, default=25)
     p_prov.add_argument("--grant-id", default=None)
     p_prov.add_argument("--delegation-id", default=None)
@@ -1362,8 +1362,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_cut.add_argument("--client-id", default="chatgpt_web_owner_client")
     p_cut.add_argument("--token-ttl", type=int, default=3600)
     p_cut.add_argument("--grant-ttl", type=int, default=900)
-    p_cut.add_argument("--delegation-ttl", type=float, default=315360000.0)
-    p_cut.add_argument("--total-budget", type=int, default=5000)
+    p_cut.add_argument("--delegation-ttl", type=float, default=0.0)
+    p_cut.add_argument("--total-budget", type=int, default=0)
     p_cut.add_argument("--max-uses", type=int, default=50)
 
     p_st = sub.add_parser("status", help="Show unified effective owner authorization & pairing status")

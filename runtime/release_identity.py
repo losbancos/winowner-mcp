@@ -35,7 +35,7 @@ def get_release_identity() -> dict[str, Any]:
     if _CACHED_RELEASE_IDENTITY is not None and _CACHED_KEY == chosen_key and chosen_key[0]:
         return dict(_CACHED_RELEASE_IDENTITY)
 
-    raw_version = str(manifest_data.get("version") or "v1.3.2").strip()
+    raw_version = str(manifest_data.get("version") or "v1.3.3").strip()
     rel_version = raw_version if raw_version.startswith("v") else f"v{raw_version}"
     source_commit = str(manifest_data.get("source_commit") or "")
     build_id = str(manifest_data.get("build_id") or "")

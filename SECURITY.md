@@ -2,7 +2,7 @@
 
 ## Supported status
 
-The current release line targets **v1.3.2**. Consult [GitHub Releases](https://github.com/losbancos/winowner-mcp/releases) for published artifacts and SHA-256 checksums. The legacy v1.0.0-rc3 candidate does not establish support for older internal builds. Neither a release nor CI is a public security certification.
+The current release line targets **v1.3.3**. Consult [GitHub Releases](https://github.com/losbancos/winowner-mcp/releases) for published artifacts and SHA-256 checksums. The legacy v1.0.0-rc3 candidate does not establish support for older internal builds. Neither a release nor CI is a public security certification.
 
 ## Private vulnerability disclosure
 

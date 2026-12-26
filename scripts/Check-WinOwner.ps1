@@ -86,7 +86,7 @@ try {
     } else {
         'OWNER_CONTROL_READY'
     }
-    $relVer = if ($health.PSObject.Properties['release_version'] -and $health.release_version) { [string]$health.release_version } else { 'v1.3.2' }
+    $relVer = if ($health.PSObject.Properties['release_version'] -and $health.release_version) { [string]$health.release_version } else { 'v1.3.3' }
 
     Write-Host ("STATUS_TABLE: LocalService=Ready | Tunnel={0} | ChatGPT={1} | OwnerIdentity={2} | Permissions={3} | Version=Current ({4}) | State={5}" -f `
         $(if ($tunnelReady) { 'Connected' } else { 'Disconnected' }), `

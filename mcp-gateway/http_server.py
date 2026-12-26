@@ -61,9 +61,6 @@ def _safe_user_home() -> Path:
         return Path(os.getenv("USERPROFILE") or os.getenv("HOME") or tempfile.gettempdir())
 
 
-PERSISTENT_OWNER_TTL_SECONDS = 315_360_000.0  # 10 years (active until explicitly revoked)
-PERSISTENT_OWNER_OPERATION_BUDGET = 1_000_000_000
-
 DEFAULT_BACKEND_ENV_FILE = Path(
     os.getenv(
         "WINDOWS_MCP_BACKEND_ENV_FILE",
@@ -757,13 +754,13 @@ class _SQLiteOAuthPersistence:
     def prune_expired_revocations(self) -> int:
         now = time.time()
         with self._db() as conn:
-            cur = conn.execute("DELETE FROM oauth_revocations WHERE expires_at < ?", (now,))
+            cur = conn.execute("DELETE FROM oauth_revocations WHERE expires_at > 0 AND expires_at < ?", (now,))
             return cur.rowcount
 
     def load_active_revocations(self) -> set[str]:
         now = time.time()
         with self._db() as conn:
-            cur = conn.execute("SELECT token_id FROM oauth_revocations WHERE expires_at >= ?", (now,))
+            cur = conn.execute("SELECT token_id FROM oauth_revocations WHERE expires_at = 0 OR expires_at >= ?", (now,))
             return {row["token_id"] for row in cur.fetchall()}
 
     def revoke_token(
@@ -799,7 +796,7 @@ class _SQLiteOAuthPersistence:
         now = time.time()
         with self._db() as conn:
             cur = conn.execute(
-                "SELECT 1 FROM oauth_revocations WHERE token_id = ? AND expires_at >= ?",
+                "SELECT 1 FROM oauth_revocations WHERE token_id = ? AND (expires_at = 0 OR expires_at >= ?)",
                 (token_id, now),
             )
             return cur.fetchone() is not None
@@ -965,20 +962,22 @@ class _SQLiteOAuthPersistence:
         allowed_paths: list[str] | None = None,
         owner_id: str = "local_owner",
         client_id: str = "chatgpt_web_owner_client",
-        ttl_seconds: float = PERSISTENT_OWNER_TTL_SECONDS,
-        total_operation_budget: int = PERSISTENT_OWNER_OPERATION_BUDGET,
+        ttl_seconds: float | None = 0.0,
+        total_operation_budget: int | None = 0,
         allow_destructive_operations: bool = False,
         audit_identity: str = "local_owner",
         delegation_id: str | None = None,
     ) -> dict[str, Any]:
-        if ttl_seconds <= 0 or ttl_seconds > PERSISTENT_OWNER_TTL_SECONDS:
-            raise ValueError(f"Owner durable delegation ttl_seconds must be bounded (0 < ttl <= {int(PERSISTENT_OWNER_TTL_SECONDS)}s)")
-        if total_operation_budget <= 0 or total_operation_budget > PERSISTENT_OWNER_OPERATION_BUDGET:
-            raise ValueError(f"Owner durable delegation total_operation_budget must be bounded (1 <= budget <= {PERSISTENT_OWNER_OPERATION_BUDGET})")
+        eff_ttl = 0.0 if ttl_seconds is None else float(ttl_seconds)
+        eff_budget = 0 if total_operation_budget is None else int(total_operation_budget)
+        if eff_ttl < 0.0:
+            raise ValueError("Owner durable delegation ttl_seconds must be >= 0 (0 means no expiry)")
+        if eff_budget < 0:
+            raise ValueError("Owner durable delegation total_operation_budget must be >= 0 (0 means unlimited)")
         if not secret or len(str(secret).strip()) < 16 or str(secret).strip() == "default_secret":
             raise ValueError("Invalid or unconfigured OAuth signing key for durable delegation")
         now = time.time()
-        expires_at = now + float(ttl_seconds)
+        expires_at = 0.0 if eff_ttl == 0.0 else (now + eff_ttl)
         did = delegation_id or f"odd_{uuid.uuid4().hex[:20]}"
         tools_json = json.dumps(sorted(set(allowed_tools)), separators=(",", ":"))
         paths_list = _normalize_owner_allowed_paths(allowed_paths)
@@ -993,7 +992,7 @@ class _SQLiteOAuthPersistence:
             paths_json,
             now,
             expires_at,
-            int(total_operation_budget),
+            eff_budget,
             allow_dest_int,
             audit_identity,
         )
@@ -1014,7 +1013,7 @@ class _SQLiteOAuthPersistence:
                     paths_json,
                     now,
                     expires_at,
-                    int(total_operation_budget),
+                    eff_budget,
                     allow_dest_int,
                     audit_identity,
                     sig,
@@ -1028,7 +1027,7 @@ class _SQLiteOAuthPersistence:
             "allowed_paths": paths_list,
             "issued_at": now,
             "expires_at": expires_at,
-            "total_operation_budget": int(total_operation_budget),
+            "total_operation_budget": eff_budget,
             "total_used_count": 0,
             "allow_destructive_operations": bool(allow_destructive_operations),
             "audit_identity": audit_identity,
@@ -1283,8 +1282,8 @@ class _SQLiteOAuthPersistence:
                         if (
                             p_row
                             and int(p_row["revoked"]) == 0
-                            and float(p_row["expires_at"]) > now
-                            and int(p_row["total_used_count"]) < int(p_row["total_operation_budget"])
+                            and (float(p_row["expires_at"]) == 0.0 or float(p_row["expires_at"]) > now)
+                            and (int(p_row["total_operation_budget"]) == 0 or int(p_row["total_used_count"]) < int(p_row["total_operation_budget"]))
                         ):
                             return req_gid
                         return req_gid
@@ -1312,8 +1311,8 @@ class _SQLiteOAuthPersistence:
                     if (
                         p_del
                         and int(p_del["revoked"]) == 0
-                        and float(p_del["expires_at"]) > now
-                        and int(p_del["total_used_count"]) < int(p_del["total_operation_budget"])
+                        and (float(p_del["expires_at"]) == 0.0 or float(p_del["expires_at"]) > now)
+                        and (int(p_del["total_operation_budget"]) == 0 or int(p_del["total_used_count"]) < int(p_del["total_operation_budget"]))
                     ):
                         return str(ad["grant_id"])
                 elif not req_gid and client_id == "chatgpt_web_owner_client":
@@ -1325,7 +1324,9 @@ class _SQLiteOAuthPersistence:
                 """
                 SELECT * FROM owner_durable_delegations
                 WHERE owner_id = ? AND client_id = ?
-                  AND revoked = 0 AND expires_at > ? AND total_used_count < total_operation_budget
+                  AND revoked = 0
+                  AND (expires_at = 0 OR expires_at > ?)
+                  AND (total_operation_budget = 0 OR total_used_count < total_operation_budget)
                 ORDER BY issued_at DESC LIMIT 1
                 """,
                 (owner_id, client_id, now),
@@ -1350,10 +1351,18 @@ class _SQLiteOAuthPersistence:
             if not hmac.compare_digest(str(del_rec["signature"]), expected_del_sig):
                 return req_gid or None
 
-            rem_ttl = max(1.0, float(del_rec["expires_at"]) - now)
-            grant_ttl = min(float(rolling_ttl_seconds), rem_ttl, 900.0)
-            rem_budget = max(1, int(del_rec["total_operation_budget"]) - int(del_rec["total_used_count"]))
-            grant_max_uses = min(int(rolling_max_uses), rem_budget, 100)
+            del_exp = float(del_rec["expires_at"])
+            grant_ttl = (
+                min(float(rolling_ttl_seconds), max(1.0, del_exp - now), 900.0)
+                if del_exp > 0.0
+                else min(float(rolling_ttl_seconds), 900.0)
+            )
+            del_bud = int(del_rec["total_operation_budget"])
+            grant_max_uses = (
+                min(int(rolling_max_uses), max(1, del_bud - int(del_rec["total_used_count"])), 100)
+                if del_bud > 0
+                else min(int(rolling_max_uses), 100)
+            )
             new_gid = f"ocg_roll_{uuid.uuid4().hex[:16]}"
             new_exp = now + grant_ttl
             new_sig = self._sign_owner_grant(
@@ -1485,9 +1494,9 @@ class _SQLiteOAuthPersistence:
                     return False, f"Parent durable delegation '{parent_did}' failed HMAC signature verification", rec
                 if int(del_rec["revoked"]) != 0:
                     return False, f"Parent durable delegation '{parent_did}' has been revoked ({del_rec.get('revoked_reason') or 'revoked'})", rec
-                if float(del_rec["expires_at"]) <= now:
+                if float(del_rec["expires_at"]) > 0.0 and float(del_rec["expires_at"]) <= now:
                     return False, f"Parent durable delegation '{parent_did}' has expired", rec
-                if int(del_rec["total_used_count"]) >= int(del_rec["total_operation_budget"]):
+                if int(del_rec["total_operation_budget"]) > 0 and int(del_rec["total_used_count"]) >= int(del_rec["total_operation_budget"]):
                     return False, f"Parent durable delegation '{parent_did}' has exhausted its total_operation_budget ({del_rec['total_operation_budget']})", rec
                 rec["allow_destructive_operations"] = bool(del_rec.get("allow_destructive_operations"))
 
@@ -1560,7 +1569,9 @@ class _SQLiteOAuthPersistence:
                         """
                         UPDATE owner_durable_delegations
                         SET total_used_count = total_used_count + 1
-                        WHERE delegation_id = ? AND revoked = 0 AND expires_at > ? AND total_used_count < total_operation_budget
+                        WHERE delegation_id = ? AND revoked = 0
+                          AND (expires_at = 0 OR expires_at > ?)
+                          AND (total_operation_budget = 0 OR total_used_count < total_operation_budget)
                         """,
                         (parent_did, now),
                     )
@@ -1611,8 +1622,8 @@ class _SQLiteOAuthPersistence:
                     if (
                         not drow
                         or int(drow["revoked"]) != 0
-                        or float(drow["expires_at"]) <= now
-                        or int(drow["total_used_count"]) >= int(drow["total_operation_budget"])
+                        or (float(drow["expires_at"]) > 0.0 and float(drow["expires_at"]) <= now)
+                        or (int(drow["total_operation_budget"]) > 0 and int(drow["total_used_count"]) >= int(drow["total_operation_budget"]))
                     ):
                         continue
                 return str(row["grant_id"])
@@ -1653,8 +1664,8 @@ class _SQLiteOAuthPersistence:
                     if (
                         not p_del
                         or int(p_del["revoked"]) != 0
-                        or float(p_del["expires_at"]) <= now
-                        or int(p_del["total_used_count"]) >= int(p_del["total_operation_budget"])
+                        or (float(p_del["expires_at"]) > 0.0 and float(p_del["expires_at"]) <= now)
+                        or (int(p_del["total_operation_budget"]) > 0 and int(p_del["total_used_count"]) >= int(p_del["total_operation_budget"]))
                     ):
                         continue
                 gid = str(rec["grant_id"])
@@ -1919,7 +1930,7 @@ class _SQLiteOAuthPersistence:
         requested_tiers: list[str] | None = None,
         requested_workspaces: list[str] | None = None,
         requested_capabilities: list[str] | None = None,
-        requested_ttl_seconds: float = PERSISTENT_OWNER_TTL_SECONDS,
+        requested_ttl_seconds: float = 0.0,
         allow_destructive: bool = False,
         challenge_ttl_seconds: float = 300.0,
     ) -> dict[str, Any]:
@@ -1972,7 +1983,8 @@ class _SQLiteOAuthPersistence:
         else:
             ws_list = [str(PROJECT_ROOT.resolve())]
 
-        req_ttl = min(max(60.0, float(requested_ttl_seconds or PERSISTENT_OWNER_TTL_SECONDS)), PERSISTENT_OWNER_TTL_SECONDS)
+        _raw_req_ttl = float(requested_ttl_seconds or 0.0)
+        req_ttl = 0.0 if _raw_req_ttl <= 0.0 else max(60.0, _raw_req_ttl)
         ch_ttl = min(max(1.0, float(challenge_ttl_seconds or 300.0)), 600.0)
         now = time.time()
         expires_at = now + ch_ttl
@@ -2091,7 +2103,7 @@ class _SQLiteOAuthPersistence:
             "requested_tiers": tiers,
             "requested_workspaces": workspaces,
             "requested_capabilities": caps,
-            "requested_ttl_seconds": float(row_dict.get("requested_ttl_seconds") or PERSISTENT_OWNER_TTL_SECONDS),
+            "requested_ttl_seconds": float(row_dict.get("requested_ttl_seconds") or 0.0),
             "allow_destructive": bool(row_dict.get("allow_destructive")),
             "refusal_reason": row_dict.get("refusal_reason") or "",
             "created_at": float(row_dict["created_at"]),
@@ -2137,7 +2149,7 @@ class _SQLiteOAuthPersistence:
         approved_capabilities: list[str] | None = None,
         approved_ttl_seconds: float | None = None,
         allow_destructive: bool | None = None,
-        total_operation_budget: int = 5000,
+        total_operation_budget: int = 0,
     ) -> dict[str, Any]:
         if not challenge_id or not str(challenge_id).strip():
             raise ValueError("challenge_id is required")
@@ -2223,12 +2235,10 @@ class _SQLiteOAuthPersistence:
         if not eff_ws:
             eff_ws = discover_windows_filesystem_roots() if eff_level == "OWNER" else [str(PROJECT_ROOT.resolve())]
 
-        eff_ttl = min(
-            max(60.0, float(approved_ttl_seconds if approved_ttl_seconds is not None else rec["requested_ttl_seconds"])),
-            86400.0,
-        )
-        rolling_ttl = min(900.0, eff_ttl)
-        rolling_uses = min(100, int(total_operation_budget))
+        raw_ttl = float(approved_ttl_seconds if approved_ttl_seconds is not None else rec["requested_ttl_seconds"])
+        eff_ttl = 0.0 if raw_ttl <= 0.0 else max(60.0, raw_ttl)
+        rolling_ttl = 900.0 if eff_ttl == 0.0 else min(900.0, eff_ttl)
+        rolling_uses = 100 if int(total_operation_budget) <= 0 else min(100, int(total_operation_budget))
 
         del_info = self.issue_owner_durable_delegation(
             secret=secret,
@@ -2348,7 +2358,9 @@ class _SQLiteOAuthPersistence:
                     """
                     SELECT * FROM owner_durable_delegations
                     WHERE owner_id = ? AND client_id = ?
-                      AND revoked = 0 AND expires_at > ? AND total_used_count < total_operation_budget
+                      AND revoked = 0
+                      AND (expires_at = 0 OR expires_at > ?)
+                      AND (total_operation_budget = 0 OR total_used_count < total_operation_budget)
                     ORDER BY issued_at DESC
                     """,
                     (owner_id, client_id, now),
@@ -2358,7 +2370,9 @@ class _SQLiteOAuthPersistence:
                     """
                     SELECT * FROM owner_durable_delegations
                     WHERE owner_id = ?
-                      AND revoked = 0 AND expires_at > ? AND total_used_count < total_operation_budget
+                      AND revoked = 0
+                      AND (expires_at = 0 OR expires_at > ?)
+                      AND (total_operation_budget = 0 OR total_used_count < total_operation_budget)
                     ORDER BY issued_at DESC
                     """,
                     (owner_id, now),
@@ -2393,7 +2407,7 @@ class _SQLiteOAuthPersistence:
                     "allowed_workspaces": paths,
                     "issued_at": float(d["issued_at"]),
                     "expires_at": float(d["expires_at"]),
-                    "remaining_seconds": max(0, int(float(d["expires_at"]) - now)),
+                    "remaining_seconds": None if float(d["expires_at"]) == 0.0 else max(0, int(float(d["expires_at"]) - now)),
                     "total_operation_budget": int(d["total_operation_budget"]),
                     "total_used_count": int(d["total_used_count"]),
                     "allow_destructive_operations": bool(d.get("allow_destructive_operations")),
@@ -2418,14 +2432,15 @@ class _SQLiteOAuthPersistence:
             if not row:
                 return None
             exp = float(row["expires_at"])
+            bud = int(row["total_operation_budget"])
             rev = int(row["revoked"]) != 0
             return {
                 "delegation_id": str(row["delegation_id"]),
                 "client_id": str(row["client_id"]),
                 "revoked": rev,
                 "revoked_reason": str(row["revoked_reason"] or ""),
-                "expired": (not rev) and (exp <= now),
-                "exhausted": (not rev) and int(row["total_used_count"]) >= int(row["total_operation_budget"]),
+                "expired": (not rev) and (exp > 0.0 and exp <= now),
+                "exhausted": (not rev) and (bud > 0 and int(row["total_used_count"]) >= bud),
                 "expires_at": exp,
             }
 
@@ -2696,7 +2711,7 @@ class _SQLiteOAuthPersistence:
                         INSERT OR REPLACE INTO oauth_revocations (token_id, client_id, revoked_at, expires_at, reason)
                         VALUES (?, '', ?, ?, ?)
                         """,
-                        (jti, now, now + 86400 * 30, reason),
+                        (jti, now, 0.0, reason),
                     )
                     revoked_tokens += 1
             elif client_id:
@@ -2732,7 +2747,7 @@ class _SQLiteOAuthPersistence:
                         INSERT OR REPLACE INTO oauth_revocations (token_id, client_id, revoked_at, expires_at, reason)
                         VALUES (?, ?, ?, ?, ?)
                         """,
-                        (jti, client_id, now, now + 86400 * 30, reason),
+                        (jti, client_id, now, 0.0, reason),
                     )
                     revoked_tokens += 1
             else:
@@ -2786,7 +2801,7 @@ class _SQLiteOAuthPersistence:
                         INSERT OR REPLACE INTO oauth_revocations (token_id, client_id, revoked_at, expires_at, reason)
                         VALUES (?, ?, ?, ?, ?)
                         """,
-                        (jti, cid, now, now + 86400 * 30, reason),
+                        (jti, cid, now, 0.0, reason),
                     )
                     revoked_tokens += 1
         _notify_revocation_listeners(
@@ -2845,7 +2860,7 @@ def _issue_oauth_token(
     client_id: str,
     secret: str,
     scope: str = "mcp:autonomous",
-    ttl_seconds: int = 3600,
+    ttl_seconds: int | float | None = 3600,
     owner_id: str = "local_owner",
     resource: str = "mcp-autonomous",
     issuer: str = "windows-mcp-gateway",
@@ -2855,6 +2870,9 @@ def _issue_oauth_token(
         raise PermissionError("Forbidden (P0-04): Cannot issue OAuth token with empty, weak, or default signing secret")
     now = time.time()
     nonce = uuid.uuid4().hex
+    is_non_expiring = (ttl_seconds is None) or (float(ttl_seconds) == 0.0)
+    exp_claim = 0 if is_non_expiring else int(now + float(ttl_seconds))
+    expires_in = 0 if is_non_expiring else int(ttl_seconds)
     payload = {
         "iss": issuer,
         "sub": client_id,
@@ -2865,7 +2883,7 @@ def _issue_oauth_token(
         "scope": scope,
         "typ": typ,
         "iat": int(now),
-        "exp": int(now + ttl_seconds),
+        "exp": exp_claim,
         "jti": nonce,
     }
     payload_json = json.dumps(payload, separators=(",", ":"), sort_keys=True)
@@ -2882,7 +2900,7 @@ def _issue_oauth_token(
     return {
         "access_token": token_str,
         "token_type": "Bearer",
-        "expires_in": ttl_seconds,
+        "expires_in": expires_in,
         "scope": scope,
     }
 
@@ -2927,7 +2945,10 @@ def _verify_oauth_token(
     except Exception:
         return False, None, "Invalid OAuth token encoding"
 
-    if float(payload.get("exp", 0)) <= time.time():
+    if "exp" not in payload or payload.get("exp") is None:
+        return False, None, "OAuth token missing exp claim"
+    exp_ts = float(payload["exp"])
+    if exp_ts != 0.0 and exp_ts <= time.time():
         return False, None, "OAuth token has expired"
 
     jti = payload.get("jti")
@@ -4963,11 +4984,11 @@ def register_oauth_endpoints(
         if not isinstance(allowed_paths, list) or not allowed_paths:
             return JSONResponse(status_code=400, content={"error": "invalid_request", "error_description": "Explicit non-empty allowed_paths list is required"})
 
-        ttl_seconds = float(body.get("ttl_seconds", 28800.0))
-        total_budget = int(body.get("total_operation_budget") if body.get("total_operation_budget") is not None else body.get("total_budget", 5000))
+        ttl_seconds = float(body.get("ttl_seconds", 0.0))
+        total_budget = int(body.get("total_operation_budget") if body.get("total_operation_budget") is not None else body.get("total_budget", 0))
         allow_destructive = bool(body.get("allow_destructive_operations") if body.get("allow_destructive_operations") is not None else body.get("allow_destructive", False))
-        rolling_ttl = float(body.get("rolling_grant_ttl_seconds", min(900.0, ttl_seconds)))
-        rolling_max_uses = int(body.get("rolling_grant_max_uses", min(100, total_budget)))
+        rolling_ttl = float(body.get("rolling_grant_ttl_seconds", 900.0 if ttl_seconds <= 0 else min(900.0, ttl_seconds)))
+        rolling_max_uses = int(body.get("rolling_grant_max_uses", 100 if total_budget <= 0 else min(100, total_budget)))
 
         try:
             del_info = app.state.oauth_persistence.issue_owner_durable_delegation(
@@ -5134,10 +5155,11 @@ def register_oauth_endpoints(
         verified_cid = str(top_del["client_id"]) if top_del else ""
         expires_iso = (
             time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(float(top_del["expires_at"])))
-            if top_del and top_del.get("expires_at")
+            if top_del and float(top_del.get("expires_at") or 0.0) > 0.0
             else None
         )
-        rem_sec = int(top_del.get("remaining_seconds", 0)) if top_del else 0
+        raw_rem = top_del.get("remaining_seconds") if top_del else 0
+        rem_sec = None if raw_rem is None else int(raw_rem)
 
         enabled_tiers = sorted(t.value for t in getattr(pol, "enabled_tiers", frozenset())) if pol is not None else ["READ"]
         if is_estop or profile_name == "read_only":
@@ -5367,7 +5389,7 @@ def register_oauth_endpoints(
                 approved_capabilities=body.get("approved_capabilities"),
                 approved_ttl_seconds=float(body["approved_ttl_seconds"]) if body.get("approved_ttl_seconds") is not None else None,
                 allow_destructive=bool(body["allow_destructive"]) if body.get("allow_destructive") is not None else None,
-                total_operation_budget=int(body.get("total_operation_budget", 5000)),
+                total_operation_budget=int(body.get("total_operation_budget", 0)),
             )
         except LookupError as exc:
             return JSONResponse(status_code=404, content={"ok": False, "error": "not_found", "error_description": str(exc)})
