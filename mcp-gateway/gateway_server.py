@@ -1878,6 +1878,7 @@ class MCPGatewayServer:
                 text=True,
                 timeout=3.0,
                 check=False,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000) if os.name == "nt" else 0,
             )
             if proc.returncode == 0 and proc.stdout.strip():
                 self._cached_runtime_git_sha = proc.stdout.strip()

@@ -25,6 +25,7 @@ _EXTENDED_STARTUPINFO_PRESENT = 0x00080000
 _CREATE_NO_WINDOW = 0x08000000
 _CREATE_UNICODE_ENVIRONMENT = 0x00000400
 _CREATE_NEW_PROCESS_GROUP = 0x00000200
+_STARTF_USESHOWWINDOW = 0x00000001
 _STARTF_USESTDHANDLES = 0x00000100
 
 _PROC_THREAD_ATTRIBUTE_HANDLE_LIST = 0x00020002
@@ -505,7 +506,8 @@ def spawn_in_job(
         # 5. Prepare STARTUPINFOEXW & command line
         si = _STARTUPINFOEXW()
         si.StartupInfo.cb = ctypes.sizeof(_STARTUPINFOEXW)
-        si.StartupInfo.dwFlags = _STARTF_USESTDHANDLES
+        si.StartupInfo.dwFlags = _STARTF_USESTDHANDLES | _STARTF_USESHOWWINDOW
+        si.StartupInfo.wShowWindow = 0
         si.StartupInfo.hStdInput = wintypes.HANDLE(in_read_h)
         si.StartupInfo.hStdOutput = wintypes.HANDLE(out_write.value)
         si.StartupInfo.hStdError = wintypes.HANDLE(out_write.value)

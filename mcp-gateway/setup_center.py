@@ -5356,6 +5356,7 @@ def register_setup_center_routes(
                     text=True,
                     timeout=15,
                     check=False,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000) if os.name == "nt" else 0,
                 )
                 if proc.returncode != 0:
                     err_txt = (proc.stderr or proc.stdout or f"exit={proc.returncode}").strip()

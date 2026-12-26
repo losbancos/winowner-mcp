@@ -1127,6 +1127,7 @@ class AgentMCPToolHandler:
                             capture_output=True,
                             text=True,
                             timeout=10,
+                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000) if os.name == "nt" else 0,
                         )
                         if proc.stdout and proc.stdout.strip():
                             diff_chunk = proc.stdout
