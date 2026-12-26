@@ -175,8 +175,8 @@ class DurableOAuthStore:
             expires_at = float(expires_at)
 
         with self._get_connection() as conn:
-            # 1. Prune expired entries
-            conn.execute("DELETE FROM oauth_revocations WHERE expires_at < ?", (now,))
+            # 1. Prune expired entries (expires_at == 0 means permanent revocation)
+            conn.execute("DELETE FROM oauth_revocations WHERE expires_at > 0 AND expires_at < ?", (now,))
 
             # 2. Store raw token/jti
             conn.execute(
@@ -240,7 +240,7 @@ class DurableOAuthStore:
             cursor = conn.execute(
                 f"""
                 SELECT 1 FROM oauth_revocations
-                WHERE token_id IN ({placeholders}) AND expires_at > ?
+                WHERE token_id IN ({placeholders}) AND (expires_at = 0 OR expires_at > ?)
                 LIMIT 1
                 """,
                 (*candidates, now),
@@ -252,7 +252,7 @@ class DurableOAuthStore:
         now = time.time()
         with self._get_connection() as conn:
             cursor = conn.execute(
-                "SELECT token_id FROM oauth_revocations WHERE expires_at > ?",
+                "SELECT token_id FROM oauth_revocations WHERE expires_at = 0 OR expires_at > ?",
                 (now,),
             )
             return {row[0] for row in cursor.fetchall()}
@@ -262,7 +262,7 @@ class DurableOAuthStore:
         now = time.time()
         with self._get_connection() as conn:
             cursor1 = conn.execute(
-                "DELETE FROM oauth_revocations WHERE expires_at < ?",
+                "DELETE FROM oauth_revocations WHERE expires_at > 0 AND expires_at < ?",
                 (now,),
             )
             count1 = cursor1.rowcount if cursor1.rowcount != -1 else 0

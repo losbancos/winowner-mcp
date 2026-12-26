@@ -392,10 +392,11 @@ def compute_setup_center_state(
     verified_cid_masked = (f"{verified_cid[:12]}..." if len(verified_cid) > 15 else verified_cid) if verified_cid else ""
     expires_iso = (
         time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(float(top_del["expires_at"])))
-        if top_del and top_del.get("expires_at")
+        if top_del and float(top_del.get("expires_at") or 0.0) > 0.0
         else None
     )
-    rem_sec = int(top_del.get("remaining_seconds", 0)) if top_del else 0
+    raw_rem = top_del.get("remaining_seconds") if top_del else 0
+    rem_sec = None if raw_rem is None else int(raw_rem)
 
     enabled_tiers = sorted(t.value for t in getattr(pol, "enabled_tiers", frozenset())) if pol is not None else ["READ"]
     if not local_ok or is_estop or profile_name == "read_only" or not has_verified_owner:
@@ -603,7 +604,7 @@ def compute_setup_center_state(
             "allow_destructive_operations": bool(d.get("allow_destructive_operations", False)),
             "owner_global_filesystem": bool(d.get("owner_global_filesystem", False)),
             "expires_at": d.get("expires_at"),
-            "remaining_seconds": d.get("remaining_seconds", 0),
+            "remaining_seconds": d.get("remaining_seconds"),
         })
 
     rb_avail = _has_rollback_snapshot(PROJECT_ROOT) if rollback_available is None else bool(rollback_available)
@@ -2604,6 +2605,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
         consentOpSafe: 'Các thao tác xóa hoặc phá hủy dữ liệu bị chặn mặc định.',
         consentOpDestructive: 'Bao gồm thao tác nhạy cảm theo yêu cầu.',
         consentExpiryTpl: 'Tự động hết hạn sau {dur}. Bạn có thể thu hồi bất cứ lúc nào.',
+        consentNoExpiry: 'Duy trì cho tới khi bạn bấm Thu hồi.',
         s4Title: 'Máy tính của bạn đã kết nối!',
         s4Subtitle: 'Kết nối đã sẵn sàng. Bạn có thể mở ChatGPT và sử dụng ngay.',
         s4LblConn: 'Trạng thái:',
@@ -2773,6 +2775,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
         consentOpSafe: 'Destructive operations remain blocked by default.',
         consentOpDestructive: 'Includes sensitive actions as requested.',
         consentExpiryTpl: 'Expires automatically in {dur}. You can revoke anytime.',
+        consentNoExpiry: 'Stays active until you revoke it.',
         s4Title: 'Your computer is connected!',
         s4Subtitle: 'Your connection is ready. Open ChatGPT to start working right away.',
         s4LblConn: 'Status:',
@@ -3599,7 +3602,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
           const exp = document.createElement('div');
           exp.style.fontSize = '12px';
           exp.style.color = 'var(--text-muted)';
-          exp.textContent = T('consentExpiryTpl').replace('{dur}', formatHumanDuration(ch.requested_ttl_seconds));
+          exp.textContent = Number(ch.requested_ttl_seconds) > 0 ? T('consentExpiryTpl').replace('{dur}', formatHumanDuration(ch.requested_ttl_seconds)) : T('consentNoExpiry');
           block.appendChild(exp);
           container.appendChild(block);
 
@@ -3708,7 +3711,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
         : 'Not verified');
       const oi = st.owner_identity || {};
       setText('det-owner', oi.verified
-        ? ((oi.client_id_masked || 'verified') + ' (' + (oi.remaining_seconds || 0) + 's)')
+        ? ((oi.client_id_masked || 'verified') + (oi.remaining_seconds == null ? ' (active)' : (' (' + oi.remaining_seconds + 's)')))
         : ('Pending: ' + (oi.pending_challenges_count || 0)));
       const ep = st.effective_permissions || {};
       setText('det-permissions', (ep.enabled_tiers || ['READ']).join(', '));
@@ -4129,8 +4132,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
       try {
         const res = await apiCall('/setup/api/actions/approve-private-tunnel-owner', 'POST', {
           permission_level: permLevel,
-          single_owner_confirmed: true,
-          ttl_seconds: 315360000
+          single_owner_confirmed: true
         });
         approvingPrivateOwner = false;
         upgradeFlowActive = false;
@@ -5021,7 +5023,7 @@ def register_setup_center_routes(
                     if body.get("allow_destructive") is not None
                     else None
                 ),
-                total_operation_budget=int(body.get("total_operation_budget", 1_000_000_000)),
+                total_operation_budget=int(body.get("total_operation_budget", 0)),
             )
         except LookupError as exc:
             return JSONResponse(
@@ -5448,12 +5450,16 @@ def register_setup_center_routes(
                 status_code=400,
                 content={"ok": False, "error": "invalid_permission_level", "error_description": "permission_level must be OWNER or SCOPED."},
             )
-        try:
-            ttl_sec = float(body.get("ttl_seconds") or 315_360_000.0)
-        except (TypeError, ValueError):
-            return JSONResponse(status_code=400, content={"ok": False, "error": "invalid_ttl_seconds"})
-        if not math.isfinite(ttl_sec) or ttl_sec < 300.0 or ttl_sec > 315_360_000.0:
-            return JSONResponse(status_code=400, content={"ok": False, "error": "invalid_ttl_seconds"})
+        raw_ttl = body.get("ttl_seconds")
+        if raw_ttl in (None, 0, 0.0):
+            ttl_sec = 0.0
+        else:
+            try:
+                ttl_sec = float(raw_ttl)
+            except (TypeError, ValueError):
+                return JSONResponse(status_code=400, content={"ok": False, "error": "invalid_ttl_seconds"})
+            if not math.isfinite(ttl_sec) or ttl_sec < 300.0:
+                return JSONResponse(status_code=400, content={"ok": False, "error": "invalid_ttl_seconds"})
 
         if getattr(gw, "is_emergency_stop_active", None) and gw.is_emergency_stop_active():
             return JSONResponse(
@@ -5518,7 +5524,7 @@ def register_setup_center_routes(
             client_id=client_id,
             secret=sk,
             scope=scope_str,
-            ttl_seconds=int(ttl_sec),
+            ttl_seconds=0 if ttl_sec == 0.0 else int(ttl_sec),
             owner_id="local_owner",
             resource="mcp-autonomous",
         )
@@ -5533,7 +5539,7 @@ def register_setup_center_routes(
             owner_id="local_owner",
             client_id=client_id,
             ttl_seconds=ttl_sec,
-            total_operation_budget=1_000_000_000,
+            total_operation_budget=0,
             allow_destructive_operations=False,
             audit_identity=f"local_owner:{client_id}:private_tunnel_session",
         )
@@ -5544,7 +5550,7 @@ def register_setup_center_routes(
             owner_id="local_owner",
             client_id=client_id,
             oauth_token_jti=tok_jti,
-            ttl_seconds=min(900.0, ttl_sec),
+            ttl_seconds=900.0 if ttl_sec == 0.0 else min(900.0, ttl_sec),
             max_uses=100,
             delegation_id=del_res["delegation_id"],
             allow_destructive_operations=False,

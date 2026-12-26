@@ -8,7 +8,7 @@ set "WINOWNER_EXIT=0"
 
 echo.
 echo ===============================================
-echo   WinOwner MCP v1.3.2 - CÀI ĐẶT WINDOWS
+echo   WinOwner MCP v1.3.3 - CÀI ĐẶT WINDOWS
 echo ===============================================
 echo.
 if not exist "%WINOWNER_SETUP%" (

@@ -742,7 +742,9 @@ class CodingToolHandler:
                     """
                     SELECT COUNT(*) AS c FROM owner_durable_delegations
                     WHERE owner_id = 'local_owner' AND client_id = ?
-                      AND revoked = 0 AND expires_at > ? AND total_used_count < total_operation_budget
+                      AND revoked = 0
+                      AND (expires_at = 0 OR expires_at > ?)
+                      AND (total_operation_budget = 0 OR total_used_count < total_operation_budget)
                     """,
                     (client_id, now),
                 ).fetchone()["c"]
@@ -2369,7 +2371,7 @@ class CodingToolHandler:
             delegation_id = str(getattr(principal, "delegation_id", "") or payload_tok.get("delegation_id") or "").strip()
             grant_id = str(ctx.get("capability_grant_id") or getattr(principal, "jti", "") or "").strip()
             exp_raw = payload_tok.get("exp")
-            auth_exp = float(exp_raw) if exp_raw is not None else None
+            auth_exp = float(exp_raw) if (exp_raw is not None and float(exp_raw) > 0.0) else None
             auth_id = delegation_id or grant_id or str(getattr(principal, "client_id", "") or ctx.get("caller_id") or "local_owner")
             return auth_id, auth_exp
         return str(ctx.get("caller_id") or "local_owner"), None

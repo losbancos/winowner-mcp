@@ -1,7 +1,8 @@
 # Capabilities & Permissions / Chức năng và quyền truy cập
 
-**Cloud MCP catalog: 14 baseline tools + 20 owner-only catalog entries = up to 34.**  
-**Danh mục cloud MCP: 14 tool cơ bản + 20 tool thuộc danh mục owner = tối đa 34.**
+**Cloud MCP catalog: 14 baseline tools + 25 owner-only catalog entries = up to 39.**
+
+**Danh mục cloud MCP: 14 tool cơ bản + 25 tool thuộc danh mục owner = tối đa 39.**
 
 This is an inventory of the cloud catalog implemented in source, not a promise that every tool can execute on every machine or account. The local/legacy catalog is different. / Đây là danh mục cloud trong mã nguồn, không phải cam kết mọi tool đều thực thi được trên mọi máy hoặc tài khoản. Danh mục local/legacy khác danh mục cloud.
 
@@ -19,6 +20,9 @@ This is an inventory of the cloud catalog implemented in source, not a promise t
 | Desktop observation / Quan sát màn hình | `agent_desktop_screenshot`, `agent_get_active_window`, `agent_visual_verify`, `agent_list_windows`, `agent_system_status` | Owner | Owner authorization; may expose private information / Cần xác thực owner, có thể hiển thị dữ liệu riêng tư |
 | Desktop interaction / Tương tác màn hình | `agent_focus_window`, `agent_keyboard_type`, `agent_mouse_click`, `agent_launch_app` | Owner | Privileged interactive actions / Tương tác cần cấp quyền riêng |
 | System execution / Thực thi hệ thống | `agent_powershell_execute` | Owner | Sensitive execution, separate authorization / Thực thi nhạy cảm, cần cấp quyền riêng |
+| Managed background processes / Tiến trình nền | `agent_process_start`, `agent_process_poll`, `agent_process_control` | Owner | Start/control require execution authorization; poll reads authorized job status and bounded logs / Chạy và điều khiển cần quyền thực thi; poll đọc trạng thái và log có giới hạn của job được phép |
+| Code search / Tìm mã nguồn | `agent_code_search` | Owner | Bounded read within authorized paths; ripgrep or explicit offline fallback / Đọc có giới hạn trong phạm vi được phép; ripgrep hoặc fallback offline có thông báo |
+| Checkpoints / Điểm khôi phục | `agent_checkpoint` | Owner | Create/list/seal/restore supported file changes; write authorization and conflict checks apply; not a substitute for backups / Tạo, liệt kê, đóng, khôi phục thay đổi tệp được hỗ trợ; kiểm tra quyền ghi và xung đột; không thay thế backup |
 
 ## Permission model / Mô hình quyền
 
@@ -45,4 +49,4 @@ This is an inventory of the cloud catalog implemented in source, not a promise t
 - [Example policy](../config/policy.example.json)
 - [Security](../SECURITY.md)
 
-Source inventory reviewed at commit `c29d665`. This is a static documentation review, not a live authorization or security audit. / Đối chiếu danh mục tại commit `c29d665`; chưa phải kiểm thử quyền thực tế hoặc kiểm toán bảo mật.
+Source inventory corresponds to the v1.3.0 cloud catalog (release commit `0bd12b13782c79d3a026ac74affdb46f816afd12`). This is a static inventory, not certification that all 39 tools execute on every client or machine. / Danh mục đối chiếu bản v1.3.0; không chứng nhận cả 39 tool đều thực thi được trên mọi client hoặc máy.

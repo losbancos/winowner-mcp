@@ -1,78 +1,51 @@
 <div align="center">
 
-# WinOwner MCP v1.3.2
+# WinOwner MCP v1.3.3
 
-**Không gian làm việc Windows của bạn, ngay trong ChatGPT.**
+**Máy Windows của bạn. Cả đội AI agent của bạn. Quyền kiểm soát của bạn.**
 
-MCP gateway mã nguồn mở cho Windows, hỗ trợ kiểm tra workspace, quy trình lập trình có kiểm soát và quản lý tác vụ theo đúng quyền được cấp.
+Kết nối ChatGPT với máy Windows để **lập trình từ xa đủ 39 công cụ**, **gọi nhiều subagent ChatGPT làm việc song song**, chạy build/test nền và điều khiển desktop qua một tunnel MCP riêng — không còn giới hạn thời gian hay số lệnh nhân tạo.
 
-Windows 10/11 · Model Context Protocol · MIT
+[![Bản phát hành](https://img.shields.io/github/v/release/losbancos/winowner-mcp?label=release)](https://github.com/losbancos/winowner-mcp/releases/latest)
+[![CI](https://github.com/losbancos/winowner-mcp/actions/workflows/ci-security.yml/badge.svg?branch=main)](https://github.com/losbancos/winowner-mcp/actions/workflows/ci-security.yml)
+[![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![Windows 10/11](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4)](#yêu-cầu-hệ-thống)
+[![39 công cụ](https://img.shields.io/badge/owner%20catalog-39%20tools-2563eb)](docs/CAPABILITIES.md)
+[![Đa subagent song song](https://img.shields.io/badge/ChatGPT%20subagents-chạy%20song%20song-10a37f)](#tính-năng-chính)
 
 [English](README.md) | **Tiếng Việt**
 
-[Tổng quan](#tổng-quan) · [Tính năng](#tính-năng-chính) · [Kiến trúc](#kiến-trúc) · [Bắt đầu nhanh](#bắt-đầu-nhanh) · [34 công cụ](docs/CAPABILITIES.md) · [Bảo mật & Phân quyền](#bảo-mật--phân-quyền) · [Xử lý sự cố](#xử-lý-sự-cố)
+[Bắt đầu nhanh](#bắt-đầu-nhanh) · [Tính năng](#tính-năng-chính) · [39 công cụ](docs/CAPABILITIES.md) · [Bảo mật](#bảo-mật--phân-quyền) · [Xử lý sự cố](#xử-lý-sự-cố)
 
 </div>
 
-## Tổng quan
-
-WinOwner MCP kết nối máy Windows của chính bạn với ChatGPT thông qua tunnel riêng có xác thực, thay vì đẩy dữ liệu lên máy ảo đám mây. MCP gateway cục bộ chỉ lắng nghe trên loopback (`127.0.0.1:8768`), kiểm tra xác thực và chính sách trên từng yêu cầu, mặc định chế độ `read_only`, đồng thời giữ nguyên ranh giới phân quyền NTFS và phiên Windows.
-
-## Tính năng chính
-
-| Tính năng | Lợi ích mang lại |
-|---|---|
-| Hành trình 4 bước chuẩn Windows | Một lệnh cài (`go.ps1`) hoặc giải nén ZIP (`Install-WinOwner.cmd`) kèm **WinOwner Setup Center** (`/setup`) theo dõi thực tế `LOCAL_READY -> CHATGPT_CONNECTED -> OWNER_VERIFIED -> OWNER_CONTROL_READY` |
-| Kiểm tra workspace & Git | Đọc thư mục được cấp phép (hỗ trợ cả Git worktree hợp lệ), xem tệp văn bản, kiểm tra `git status` và `git diff` |
-| Quy trình lập trình có phạm vi | Chỉnh sửa tệp, chạy kiểm thử và lệnh chỉ trong phạm vi đã được phê duyệt rõ ràng |
-| Ghép nối chủ máy có xác minh | Xác nhận một lần qua mã thử thách (`XXXX-XXXX`) ngay trên máy Windows — không cần tự tìm/nhập `client_id` và không dán owner token vào ChatGPT |
-| Quản lý tác vụ & ranh giới Desktop | Điều phối tác vụ nền, quan sát màn hình, chụp ảnh, thao tác chuột/phím bị giới hạn nghiêm ngặt theo danh tính owner đã xác minh, chính sách và phiên Windows |
-| Tiện ích vòng đời & khôi phục | Giao diện WinOwner Setup Center, tự chẩn đoán (`Check-WinOwner.cmd`), cấu hình lại tunnel an toàn (`Connect-ChatGPT.cmd`), cập nhật bản phát hành có xác minh SHA-256 và gỡ cài đặt sạch |
-
-## Kiến trúc
-
-```mermaid
-flowchart LR
-  C["ChatGPT"] --> T["Secure MCP Tunnel"]
-  T --> A["Tunnel client trên Windows"]
-  A --> G["MCP gateway cục bộ"]
-  G --> P["Xác thực và chính sách"]
-  P --> F["Workspace được cấp phép"]
-  P --> J["Tác vụ và lập trình"]
-  P --> D["Desktop theo quyền"]
-```
-
-- Gateway cục bộ chỉ bind `127.0.0.1`, không thiết kế để mở trực tiếp ra mạng công cộng.
-- Kết nối sử dụng HTTPS đi ra thông qua `tunnel-client` chính thức của OpenAI (được tải và kiểm tra SHA-256 trong `Connect-ChatGPT.cmd`).
-- WinOwner chạy dưới phiên người dùng Windows hiện tại, không tự động nâng quyền Administrator và không vượt qua NTFS/UAC.
-
-## Yêu cầu hệ thống
-
-- Windows 10 hoặc Windows 11 (x64) và Windows PowerShell 5.1.
-- Python 3.12 (bộ cài có thể cài tự động qua `winget` nếu hỗ trợ, hoặc cài thủ công từ python.org).
-- Kết nối Internet đi ra, tài khoản/workspace ChatGPT đủ quyền thêm custom MCP server và quyền OpenAI Platform để tạo Runtime API key và Tunnel.
-- Phiên người dùng Windows đang hoạt động; các công cụ tương tác Desktop đòi hỏi phiên màn hình đang mở khóa.
-
 ## Bắt đầu nhanh
 
-### Cài đặt cục bộ
+**1. Cài đặt → 2. Kết nối → 3. Cấp quyền → 4. Sẵn sàng**
 
-> Kiểm tra tệp phát hành và mã băm SHA-256 tại [GitHub Releases](https://github.com/losbancos/winowner-mcp/releases).
-
-Mở Command Prompt (**CMD**) trên Windows (hoặc giải nén gói ZIP phát hành `v1.3.2` và nhấp đúp `Install-WinOwner.cmd`):
+Trên Windows 10/11 x64, mở **Command Prompt (CMD)** rồi chạy lệnh cài đặt ghim phiên bản:
 
 ```cmd
-powershell -NoP -C "irm https://github.com/losbancos/winowner-mcp/raw/v1.3.2/go.ps1|iex"
+powershell -NoP -C "irm https://github.com/losbancos/winowner-mcp/raw/v1.3.3/go.ps1|iex"
 ```
 
-Mặc định, WinOwner cài đặt vào `%LOCALAPPDATA%\WinOwnerMCP\v1.3.2` ở chế độ `read_only`, tạo môi trường `.venv` riêng, đăng ký tác vụ Task Scheduler theo người dùng hiện tại, tự kiểm tra `/health` và chặn truy cập ẩn danh HTTP `401` (`LOCAL_INSTALL_PASS` -> trạng thái `LOCAL_READY`), sau đó **tự động mở trình hướng dẫn 4 bước WinOwner Setup Center** (`http://127.0.0.1:8767/setup`) đã đăng nhập sẵn theo tài khoản Windows của bạn (hoặc nhấp đúp `Open-SetupCenter.cmd` bất cứ lúc nào — không cần nhập Admin Key thủ công và không cần dùng dòng lệnh):
+Lệnh này tải và thực thi bộ cài của dự án. Nên xem trước `go.ps1`, hoặc tải [ZIP và mã kiểm tra SHA-256](https://github.com/losbancos/winowner-mcp/releases/tag/v1.3.3), giải nén rồi nhấp đúp `Install-WinOwner.cmd`.
 
-1. **Cài đặt (`LOCAL_READY`):** Tự động kiểm tra thành phần chạy, dịch vụ nền và cấu hình bảo mật cục bộ (hỗ trợ nút **Thử lại / Sửa chữa** nếu có lỗi).
-2. **Kết nối (`CHATGPT_CONNECTED`):** Dán `Tunnel ID` và `API Key` vào trình hướng dẫn (mặc định dùng **Đường truyền riêng / `Authentication: None`** — chế độ OAuth 2.1 cho nhiều người dùng được cất gọn trong tùy chọn thu gọn), rồi xác minh một câu lệnh đọc thật từ ChatGPT.
-3. **Xác nhận quyền (`OWNER_VERIFIED`):** Bấm một nút **"Xác nhận cấp quyền chủ máy"** ở Bước 3 (hoặc chọn **Theo thư mục / Scoped**, hoặc giữ chế độ Chỉ xem an toàn) — không nhập `client_id` thủ công, không dán owner token.
-4. **Sẵn sàng (`OWNER_CONTROL_READY`):** Hiển thị trung thực mức quyền hiện tại (`Chỉ xem`, `Theo thư mục`, hoặc `Toàn quyền chủ máy`), mở ChatGPT nhanh và có sẵn **Quản lý / Thu hồi quyền** cùng **Dừng khẩn cấp (Emergency Stop)**. Các công cụ kỹ thuật (chẩn đoán, nhật ký đã ẩn bí mật, cập nhật, khôi phục bản trước, cấu hình lại, gỡ cài đặt) nằm gọn trong **Cài đặt nâng cao**.
+Cần tài khoản/workspace ChatGPT đủ điều kiện thêm custom MCP server, quyền OpenAI Platform phù hợp và Internet. Xem [yêu cầu hệ thống](#yêu-cầu-hệ-thống).
+
+| Bước | Thao tác |
+|---|---|
+| **1 · Cài đặt** | Setup Center tự mở sau khi cài. Kiểm tra máy đã sẵn sàng (`LOCAL_READY`). |
+| **2 · Kết nối** | Tạo Runtime API key và Tunnel ID riêng, nhập vào Setup Center, thêm tunnel vào ChatGPT. Gọi thử một tool chỉ đọc (`CHATGPT_CONNECTED`). |
+| **3 · Cấp quyền** | Giữ Chỉ xem, chọn thư mục Scoped hoặc xác nhận quyền Owner một lần tại máy — duy trì cho tới khi bạn thu hồi. |
+| **4 · Sẵn sàng** | Bấm Refresh trong Plugin settings rồi kiểm tra đủ 39 công cụ và mức quyền thực tế. Quản lý/thu hồi quyền trong Setup Center bất cứ lúc nào. |
+
+Thư mục cài mặc định: `%LOCALAPPDATA%\WinOwnerMCP\v1.3.3`. Mở lại trình hướng dẫn Việt/Anh bằng `Open-SetupCenter.cmd` hoặc `Check-WinOwner.cmd -OpenSetupCenter`.
 
 ### Kết nối ChatGPT
+
+<details>
+<summary><b>Mở hướng dẫn kết nối bằng hình ảnh (4 bước)</b></summary>
 
 Sử dụng đúng OpenAI organization và ChatGPT workspace được cấp phép. Bốn hình hướng dẫn giao diện dưới đây dùng định danh minh họa (`tunnel_1234...`), không chứa thông tin đăng nhập thật.
 
@@ -97,7 +70,7 @@ Sử dụng đúng OpenAI organization và ChatGPT workspace được cấp phé
 2. **Chọn tổ chức và workspace:** chọn OpenAI organization được phép và đúng **ChatGPT workspace** cần dùng (bao gồm **Workspace Business** nếu bạn dùng gói Business; tài khoản cá nhân giữ nguyên mặc định).
 3. **Tạo tunnel:** bấm **Create**, sau đó sao chép `Tunnel ID` (`tunnel_...`).
 
-Tiếp theo, dán `Tunnel ID` và Runtime API key vào **WinOwner Setup Center** (`Open-SetupCenter.cmd`, tự mở sẵn sau khi cài đặt) rồi bấm **Kết nối và tiếp tục** (nếu muốn chạy qua dòng lệnh có thể dùng `Connect-ChatGPT.cmd` trong `%LOCALAPPDATA%\WinOwnerMCP\v1.3.2`).
+Tiếp theo, dán `Tunnel ID` và Runtime API key vào **WinOwner Setup Center** (`Open-SetupCenter.cmd`, tự mở sẵn sau khi cài đặt) rồi bấm **Kết nối và tiếp tục** (nếu muốn chạy qua dòng lệnh có thể dùng `Connect-ChatGPT.cmd` trong `%LOCALAPPDATA%\WinOwnerMCP\v1.3.3`).
 
 #### Bước 3 · Tạo Plugin trong ChatGPT
 
@@ -109,7 +82,7 @@ Tiếp theo, dán `Tunnel ID` và Runtime API key vào **WinOwner Setup Center**
 2. **Nhập tên plugin:** điền `winowner-mcp` và mô tả ngắn nếu cần (ví dụ `remote desktop`).
 3. **Chọn Tunnel và dán ID:** chuyển **Connection** sang **Tunnel** rồi dán `Tunnel ID` đã tạo ở Bước 2.
 4. **Chọn Authentication và tạo plugin:** chọn **No authentication** cho **tunnel riêng cá nhân 1 chủ máy**. Kết nối luôn khởi đầu ở chế độ an toàn **`read_only` (`Read`)** (`gateway_caller.token` chỉ có quyền đọc). Để mở khóa quyền `Scoped` hoặc `Owner`, chỉ cần xác nhận một lần ngay trong **WinOwner Setup Center (Bước 3)** để cấp khóa chủ máy ký riêng duy trì cho tới khi bạn thu hồi (vẫn hỗ trợ OAuth 2.1 khi dùng nhiều client). Đọc cảnh báo rủi ro, đánh dấu xác nhận và bấm **Create as a plugin**.
-   - *Mẹo nhỏ:* Plugin tự thêm sẽ không hiện trên trang danh mục chung — hãy mở **Đoạn chat mới** rồi gõ `@<tên plugin>` để gọi ngay, hoặc bấm **Manage** (`chatgpt.com/settings/plugins-settings`). Sau khi duyệt quyền chủ máy ở Bước 3, bấm **Refresh** trong phần cài đặt plugin (hoặc tạo chat mới) để ChatGPT nạp đủ 34 công cụ.
+   - *Mẹo nhỏ:* Plugin tự thêm sẽ không hiện trên trang danh mục chung — hãy mở **Đoạn chat mới** rồi gõ `@<tên plugin>` để gọi ngay, hoặc bấm **Manage** (`chatgpt.com/settings/plugins-settings`). Sau khi duyệt quyền chủ máy ở Bước 3, bấm **Refresh** trong phần cài đặt plugin (hoặc tạo chat mới) để ChatGPT nạp đủ 39 công cụ.
 
 #### Bước 4 · Quyền Plugin (tùy chọn)
 
@@ -123,95 +96,113 @@ Bước này là **tùy chọn và không bắt buộc để kết nối**.
 2. **Mở Permissions:** chọn chế độ khi nào ChatGPT cần hỏi xác nhận trước khi gọi tool (`Always ask`, `Allow read-only tools`, `Allow low-risk tools`, hoặc `Allow all tools`).
 3. **Giảm hỏi lặp hoặc giữ xác nhận theo nhu cầu:** ảnh minh họa cách chọn `Allow all tools` để giảm hộp thoại hỏi xác nhận trên ChatGPT sau khi bạn đã cấp quyền ở WinOwner (lưu ý rủi ro `Elevated risk`).
 
-**Phê duyệt của ChatGPT và quyền của backend là hai lớp độc lập:** thiết lập trên ChatGPT chỉ kiểm soát hộp thoại hỏi trên giao diện chat. Backend WinOwner và Windows tự kiểm tra độc lập token phiên đã được chủ máy phê duyệt (hoặc OAuth grant), TTL, danh sách thu hồi, Dừng khẩn cấp và chính sách workspace trên từng request. Chọn `Allow all tools` không thể vượt qua kiểm tra phía backend.
+**Phê duyệt của ChatGPT và quyền của backend là hai lớp độc lập:** thiết lập trên ChatGPT chỉ kiểm soát hộp thoại hỏi trên giao diện chat. Backend WinOwner và Windows tự kiểm tra độc lập token phiên đã được chủ máy phê duyệt (hoặc OAuth grant), danh sách thu hồi, Dừng khẩn cấp và chính sách workspace trên từng request. Chọn `Allow all tools` không thể vượt qua kiểm tra phía backend.
+
+</details>
 
 ### Kiểm tra kết nối
 
-| Kết quả / Trạng thái | Phạm vi đã xác minh |
+| Trạng thái | Bằng chứng |
 |---|---|
-| `LOCAL_INSTALL_PASS` / `LOCAL_READY` | Dịch vụ MCP cục bộ chạy ổn định và chặn ẩn danh HTTP `401` (`Local Service: Ready`) |
-| `TUNNEL_SETUP_PASS` / `TUNNEL_READY` | Tác vụ `tunnel-client` cục bộ đang chạy và `/readyz` phản hồi sẵn sàng (`Tunnel: Connected`, ChatGPT vẫn `Not Verified`) |
-| `CHATGPT_CONNECTED` | ChatGPT gọi thành công công cụ chỉ đọc thật qua MCP (`ChatGPT: Verified`) |
-| `OWNER_VERIFIED` / `OWNER_CONTROL_READY` | Chủ máy đã xác nhận cấp quyền một lần trên máy (qua Đường truyền riêng 1 chủ máy hoặc OAuth 2.1) (`Owner Identity: Verified`, `Permissions: Scoped` hoặc `Owner`) |
+| `LOCAL_READY` | Dịch vụ local và kiểm tra HTTP 401 đối với truy cập ẩn danh |
+| `TUNNEL_READY` | Tunnel sẵn sàng; chưa chứng minh ChatGPT gọi được |
+| `CHATGPT_CONNECTED` | ChatGPT gọi thành công tool chỉ đọc thực tế |
+| `OWNER_VERIFIED` / `OWNER_CONTROL_READY` | Đã duyệt tại máy hoặc ghép nối OAuth; cần xác minh phạm vi và grant đang hiệu lực |
 
-Các mức kiểm tra này độc lập với nhau. Luôn kiểm thử bằng tác vụ chỉ đọc an toàn trên workspace kiểm thử trước khi phê duyệt quyền ghi hoặc quyền owner trong **WinOwner Setup Center**.
+Sau nâng cấp, nếu vẫn thấy danh mục cũ 34 công cụ, bấm **Refresh** trong phần cài đặt plugin hoặc mở chat mới. Nếu server vẫn báo danh mục cũ, cần kiểm tra runtime, không mặc định chỉ lỗi cache. Xem [cài đặt](docs/INSTALLATION.md) và [xử lý sự cố](docs/TROUBLESHOOTING.md).
+
+## Tổng quan
+
+WinOwner là MCP gateway mã nguồn mở độc lập. Code, lệnh và tác vụ desktop chạy trên PC Windows của bạn, không phải trên máy ảo cloud thay thế. Dữ liệu yêu cầu và kết quả tool được gửi tới ChatGPT; tránh chia sẻ nội dung nhạy cảm. Dịch vụ local chỉ bind loopback (`127.0.0.1`); tunnel riêng kết nối client được phép.
+
+## Tính năng chính
+
+**Mới trong v1.3.3 — lập trình từ xa đủ 39 công cụ, đa subagent song song, chạy ngầm không nháy cửa sổ và cấp quyền không trần**
+
+| Tính năng | Công dụng |
+|---|---|
+| **Đa subagent làm việc song song** | Cho phép ChatGPT chia nhiều subagent chạy đồng thời qua cùng một tunnel xuống máy Windows — tìm code `ripgrep`, đọc/audit nhiều module, kiểm tra Git và theo dõi build song song an toàn nhờ khóa SQLite WAL, giữ chỗ checkpoint nguyên tử, CAS `expected_sha256` và khử lặp `request_id`. |
+| **Process nền** | Khởi chạy, liệt kê, đọc log theo byte offset, gửi stdin được phép và dừng build/test/dev server trong Windows Job Object nguyên tử, sống sót qua `DELETE /mcp`. |
+| **Tìm code** | Tìm `literal`, `regex`, `files` bằng `ripgrep` đã ghim và xác minh SHA-256 (ngoài Git); fallback offline rõ ràng. |
+| **Checkpoint đa tệp** | Theo dõi thao tác tệp bằng backup raw-byte, journal SQLite, quota nguyên tử và xem trước xung đột `dry_run`. Vẫn dùng Git/backup song song. |
+| **Chạy ngầm không nháy cửa sổ** | Dịch vụ nền `pythonw.exe` gắn cờ `CREATE_NO_WINDOW` và `SW_HIDE` — không bật hộp thoại PowerShell khi ChatGPT gọi lệnh. |
+| **Cấp quyền không trần** | Xác nhận một lần cho đường truyền riêng 1 chủ máy sẽ duy trì tới khi bạn bấm Thu hồi (`expires_at = 0`, `total_operation_budget = 0`, `exp = 0`). |
+| **Đọc gọn & con trỏ log** | Đọc theo dòng, trả kết quả file `compact=true` và phân trang `after_log_id` để tiết kiệm token khi nhiều subagent chạy song song. |
+
+Giữ nguyên các tính năng chỉnh sửa theo phạm vi, Git, chạy lệnh/test, quan sát và thao tác desktop được cấp phép, chẩn đoán, cập nhật và gỡ cài. [Lịch sử thay đổi](CHANGELOG.md) · [Release notes](https://github.com/losbancos/winowner-mcp/releases/tag/v1.3.3).
 
 ## Ví dụ sử dụng
 
-Sau khi kết nối, hãy thử trước các câu lệnh chỉ đọc trong một workspace kiểm thử đã được phê duyệt:
+Bắt đầu với thư mục dự án thử nghiệm hoặc đã được phê duyệt. Đây là câu lệnh minh họa, không phải cam kết mọi thao tác đã được cấp quyền:
 
-- `"Liệt kê các workspace đã được phê duyệt."`
-- `"Tóm tắt trạng thái Git của dự án được cấp phép mà không sửa bất kỳ tệp nào."`
-- `"Hiển thị trạng thái tác vụ hiện có."`
+- **Đa subagent song song:** "Chia nhiều subagent chạy song song để tìm kiếm mã nguồn, kiểm tra ranh giới bảo mật, đối chiếu Git status và rà soát bộ test cùng lúc."
+- **Chỉ đọc:** "Liệt kê workspace đã cấp phép và tóm tắt Git status, không sửa file."
+- **Tìm code:** "Tìm các vị trí sử dụng hàm này trong dự án, hiển thị dòng liên quan."
+- **Build/test:** "Sau khi được duyệt, chạy test dự án và báo tiến độ, mã thoát."
+- **Khôi phục:** "Tạo checkpoint cho các file này, sửa theo yêu cầu rồi xem kế hoạch khôi phục dry-run nếu cần."
 
-Cấu trúc phản hồi chỉ đọc minh họa:
+Với tiến trình dài, kiểm tra trạng thái cuối và xác minh đã dừng khi cần. Với thay đổi mã nguồn, kiểm tra Git diff và kết quả test.
 
-```text
-Approved workspaces:
-- D:\SampleWorkspace (read_only)
+## Danh mục chức năng — 39 công cụ
 
-Git status summary:
-- branch: feat/example
-- modified files: 0
-- untracked files: 0
+Danh mục cloud Owner có **tối đa 39 công cụ**: 14 cơ bản + 25 công cụ bổ sung. Nhìn thấy tool không đồng nghĩa đã được cấp quyền; quyền hiệu lực phụ thuộc danh tính, workspace và grant. Danh mục local/legacy khác danh mục cloud.
 
-Task status:
-- no active mutating tasks
+| Tool mới | Công dụng |
+|---|---|
+| `agent_process_start` | Khởi chạy process nền trong Win32 Job Object nguyên tử |
+| `agent_process_poll` | Liệt kê hoặc đọc log gộp theo byte offset tăng dần |
+| `agent_process_control` | Gửi input khử lặp được cấp quyền hoặc dừng process |
+| `agent_code_search` | Tìm kiếm có giới hạn (`literal` / `regex` / `files`) |
+| `agent_checkpoint` | Tạo, liệt kê, đóng, khôi phục checkpoint đa tệp |
+
+[Danh mục đầy đủ 39 công cụ và ranh giới quyền](docs/CAPABILITIES.md). Thử nghiệm thao tác nhạy cảm trên dự án tạm trước khi dùng với dữ liệu quan trọng.
+
+## Kiến trúc
+
+```mermaid
+flowchart LR
+  C["ChatGPT Lead Agent"] --> T["Tunnel MCP riêng"]
+  S["Các subagent song song (1..N)"] --> T
+  T --> G["MCP gateway Windows cục bộ (39 tools)"]
+  G --> P["Danh tính + SQLite WAL + CAS + grant"]
+  P --> F["Workspace / Git"]
+  P --> J["Lệnh / job nền"]
+  P --> D["Desktop"]
 ```
 
-*Chỉ là ví dụ dữ liệu giả để minh họa cấu trúc phản hồi, không phải ảnh/video hay kết quả nghiệm thu thực tế.*
+Gateway chỉ bind loopback (`127.0.0.1:8768` mặc định); `tunnel-client` chính thức của OpenAI lo kết nối đi ra. Không tự nâng quyền Administrator.
 
-## Danh mục chức năng — 34 công cụ
+## Yêu cầu hệ thống
 
-Danh mục cloud bao gồm **14 tool cơ bản** và **20 tool thuộc danh mục owner** (**tổng 34 mục trong danh mục**). WinOwner mặc định `read_only`; một tool xuất hiện trong danh mục không đồng nghĩa đã được cấp quyền thực thi.
-
-| Nhóm chức năng | Cơ bản | Danh mục owner | Giới hạn truy cập & an toàn |
-|---|---:|---:|---|
-| Đọc workspace & Git | 4 | 0 | Đọc thư mục được duyệt và thông tin Git |
-| Thay đổi tệp & thư mục | 2 | 6 | Quyền ghi theo phạm vi (`read_only` chặn ghi nếu chưa có grant hợp lệ) |
-| Lập trình & chạy kiểm thử | 2 | 0 | Cần cấp quyền thực thi riêng; không phải sandbox hệ điều hành |
-| Gửi & theo dõi tác vụ | 6 | 0 | Gửi tác vụ không đồng nghĩa tự động thực thi |
-| Điều phối vòng đời tác vụ | 0 | 4 | Tạm dừng, tiếp tục, hủy và dừng khẩn cấp cần xác thực owner |
-| Quan sát & tương tác Desktop | 0 | 9 | Chỉ owner xác thực; chịu giới hạn phiên Windows và chính sách |
-| Thực thi hệ thống | 0 | 1 | `agent_powershell_execute`; kiểm tra quyền owner nghiêm ngặt & ACL Windows |
-| **Tổng cộng** | **14** | **20** | **34 mục danh mục — không phải 34 quyền bật sẵn** |
-
-Xem chi tiết 34 định danh tool và mô hình phân tầng quyền tại [docs/CAPABILITIES.md](docs/CAPABILITIES.md).
+- Windows 10 hoặc 11 x64; Windows PowerShell 5.1.
+- Python 3.12 (bộ cài có thể cài qua winget nếu hỗ trợ).
+- Tài khoản/workspace ChatGPT đủ điều kiện và quyền OpenAI Platform để tạo runtime key và tunnel.
+- Phiên Windows đang hoạt động; thao tác desktop tương tác đòi hỏi màn hình đang mở khóa. Giữ PC và mạng ổn định.
 
 ## Bảo mật & Phân quyền
 
-WinOwner tách biệt cơ chế bảo vệ thành 3 lớp kiểm tra độc lập:
+WinOwner mặc định `read_only`. **Read-Only / Scoped / Owner** là hồ sơ quyền trên máy chủ, khác với lựa chọn hỏi xác nhận trong giao diện ChatGPT. Cài đặt trên ChatGPT không thể tự cấp quyền trên máy. Hãy dùng quyền tối thiểu cần thiết và ưu tiên hỏi xác nhận cho thao tác nhạy cảm.
 
-1. **Quyền phê duyệt trên ChatGPT (lớp giao diện):** kiểm soát khi nào ChatGPT hỏi trước lúc gọi tool (`Always ask`, `Allow read-only tools`, `Allow all tools`). Đây là tùy chọn giao diện, không có hiệu lực cấp quyền trên máy Windows.
-2. **Xác thực và chính sách backend WinOwner (lớp gateway):** bắt buộc có thông tin xác thực caller/tunnel hợp lệ, mặc định `read_only`, tách biệt xác thực chủ máy OAuth (`Grant-OwnerAccess.cmd`) khỏi khóa tunnel dùng chung, đồng thời kiểm tra phạm vi đường dẫn và capability grant ở mọi lượt gọi tool.
-3. **Kiểm soát của hệ điều hành Windows (lớp OS):** tiến trình chạy dưới tài khoản người dùng chuẩn; quyền NTFS và UAC của Windows luôn có hiệu lực.
+- Dùng tunnel riêng cho mô hình 1 chủ máy tin cậy (xác nhận 1 lần, duy trì tới khi thu hồi); dùng OAuth 2.1 ghép nối cho mô hình nhiều client. Không dán API key, token hoặc tunnel ID thật vào chat, ảnh chụp màn hình hoặc issue.
+- Phê duyệt tại máy, thu hồi vĩnh viễn, Windows ACL và Dừng khẩn cấp là các lớp riêng biệt. Chạy lệnh là thực thi tin cậy, không phải sandbox hệ điều hành.
+- Thấy đủ tool, CI xanh và `/health` OK không chứng nhận mọi khía cạnh bảo mật hoặc thực thi thực tế. Hãy thử thu hồi, dừng process và khôi phục trong workspace cô lập trước khi dùng production.
 
-Các tiện ích quản trị cục bộ trong `%LOCALAPPDATA%\WinOwnerMCP\v1.3.2`:
-
-- **WinOwner Setup Center (`Open-SetupCenter.cmd` -> `http://127.0.0.1:8767/setup`):** trình hướng dẫn 4 bước giao diện Windows Fluent Light song ngữ Việt/Anh (**Cài đặt -> Kết nối -> Xác nhận quyền -> Sẵn sàng**), tự động đăng nhập theo người dùng Windows hiện tại (không cần nhập Admin Key thủ công), xác nhận 1 nút **Xác nhận cấp quyền chủ máy**, nút **Dừng khẩn cấp (Emergency Stop)**, và ngăn **Cài đặt nâng cao** chứa bảng trạng thái 6 hàng, nhật ký đã ẩn bí mật, sửa chữa, kiểm tra cập nhật, khôi phục bản trước (Rollback), cấu hình lại Tunnel và gỡ cài đặt sạch. Cũng có thể mở qua `Check-WinOwner.cmd -OpenSetupCenter`.
-- `Check-WinOwner.cmd`: kiểm tra dịch vụ cục bộ, chặn ẩn danh HTTP `401`, trạng thái sẵn sàng của tunnel và bảng trạng thái 4 bước (`-Json`).
-- `Connect-ChatGPT.cmd` & `Disconnect-ChatGPT.cmd`: kết nối, cấu hình lại tunnel an toàn (`-Reconfigure` có sao lưu, kiểm tra trước khi chuyển và tự động rollback nếu lỗi) hoặc ngắt tác vụ tunnel cục bộ đã xác minh.
-- `Uninstall-WinOwner.cmd`: dừng và gỡ sạch dịch vụ MCP cùng tác vụ tunnel đã xác minh, giữ an toàn dữ liệu và khóa riêng.
-- [Quản trị nâng cao](docs/ADVANCED_CHATGPT.vi.md): `Grant-OwnerAccess.cmd` (duyệt yêu cầu ghép nối chủ máy có xác minh mà không cần nhập `client_id` thủ công), `Show-OwnerKey.cmd` (hiển thị tóm tắt trạng thái ghép nối không lộ khóa) và `Revoke-OwnerAccess.cmd` (thu hồi sạch delegation, grant và token).
-
-Xem thêm [SECURITY.md](SECURITY.md), [docs/INSTALLATION.md](docs/INSTALLATION.md) và [docs/START_HERE.vi.md](docs/START_HERE.vi.md).
+**Quản lý cục bộ:** `Open-SetupCenter.cmd`, `Grant-OwnerAccess.cmd`, `Show-OwnerKey.cmd`, `Revoke-OwnerAccess.cmd`, `Disconnect-ChatGPT.cmd` và `Uninstall-WinOwner.cmd`. [Chính sách bảo mật](SECURITY.md) · [Cài đặt nâng cao](docs/ADVANCED_CHATGPT.vi.md) · [Authentication None](docs/AUTH_NONE.vi.md).
 
 ## Xử lý sự cố
 
-| Triệu chứng | Hướng kiểm tra |
+| Triệu chứng | Bước kiểm tra đầu tiên |
 |---|---|
-| Cài đặt cục bộ báo lỗi | Xem `WinOwner-SETUP-RESULT.txt`, chạy lại `Check-WinOwner.cmd`, kiểm tra Python 3.12 và cổng `8768` |
-| Báo lỗi HTTP `401` | Đảm bảo đã chạy `Connect-ChatGPT.cmd` với Runtime API key và Tunnel ID hợp lệ; không tắt xác thực backend |
-| Tunnel chưa sẵn sàng / `429` | Kiểm tra tiến trình `tunnel-client`, mạng đi ra và giới hạn tần suất qua `Check-WinOwner.cmd` |
-| Tool bị từ chối quyền | Kiểm tra phạm vi workspace, chế độ `read_only` hoặc capability grant; không tự hạ chuẩn xác thực |
-| Cần ngắt kết nối khẩn cấp | Chạy `Disconnect-ChatGPT.cmd` hoặc kích hoạt dừng khẩn cấp và thu hồi grant riêng |
+| Lỗi cài đặt hoặc `/health` | `Check-WinOwner.cmd`, Python và cổng; xem `WinOwner-SETUP-RESULT.txt` |
+| HTTP 401 / bị từ chối tool | Kiểm tra định danh tunnel, phạm vi workspace và grant còn hiệu lực; không tắt kiểm tra backend |
+| Vẫn thấy số tool cũ sau nâng cấp | Kiểm tra phiên bản local/health rồi bấm Refresh plugin; mở chat mới nếu cần |
+| Mất kết nối tunnel / 429 | Kiểm tra tác vụ tunnel và kết nối mạng |
+| Cần dừng truy cập gấp | Bật Dừng khẩn cấp và thu hồi quyền tại máy; xác minh các job nền đã dừng |
 
-Chi tiết các bước khắc phục xem tại [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
+[Xử lý sự cố đầy đủ](docs/TROUBLESHOOTING.md) · [Cài đặt và gỡ cài](docs/INSTALLATION.md) · [Báo lỗi](https://github.com/losbancos/winowner-mcp/issues/new/choose)
 
 ## Giấy phép
 
-Phát hành theo giấy phép [MIT](LICENSE).
+[MIT](LICENSE) · [Đóng góp](CONTRIBUTING.md) · [Releases](https://github.com/losbancos/winowner-mcp/releases) · [CI](https://github.com/losbancos/winowner-mcp/actions).
 
-- [Bản phát hành](https://github.com/losbancos/winowner-mcp/releases) · [Lịch sử CI](https://github.com/losbancos/winowner-mcp/actions) · [Hướng dẫn đóng góp](CONTRIBUTING.md)
-- CI tự động kiểm tra mã nguồn sạch, quét bảo mật tĩnh, đóng gói ZIP và chạy thử cục bộ; CI không thay thế cho việc nghiệm thu ghép nối ChatGPT thực tế, độ tương thích trên mọi máy hay chứng nhận an toàn.
-- Dự án mã nguồn mở độc lập, không trực thuộc OpenAI hay Microsoft.
+Dự án độc lập; không liên kết với OpenAI hoặc Microsoft.
