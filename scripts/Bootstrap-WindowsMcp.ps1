@@ -202,6 +202,55 @@ if (-not (Test-Path -LiteralPath $venv)) {
 Step "Installing/verifying pinned dependencies."
 & $venv -m pip install --disable-pip-version-check --quiet -r (Join-Path $root "requirements.txt")
 Check-Exit "Python dependencies"
+# Install SHA-256-verified pinned ripgrep binary outside Git (skipped in offline mode).
+$rgManifestPath = Join-Path $root "mcp-gateway\ripgrep-manifest.json"
+$rgBinDir = Join-Path $root "runtime\bin"
+$rgExePath = Join-Path $rgBinDir "rg.exe"
+if ((Test-Path -LiteralPath $rgManifestPath -PathType Leaf) -and ($env:WINOWNER_OFFLINE -ne "1") -and (-not $DryRun)) {
+    $rgManifest = Get-Content -LiteralPath $rgManifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    $expectedExeSha = ([string]$rgManifest.exe_sha256).ToLowerInvariant()
+    $expectedZipSha = ([string]$rgManifest.archive_sha256).ToLowerInvariant()
+    $needRg = $true
+    if (Test-Path -LiteralPath $rgExePath -PathType Leaf) {
+        $existingSha = (Get-FileHash -LiteralPath $rgExePath -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($existingSha -eq $expectedExeSha) {
+            $needRg = $false
+        } else {
+            throw "integrity_error: existing runtime\bin\rg.exe SHA-256 mismatch."
+        }
+    }
+    if ($needRg) {
+        Step "Installing/verifying pinned ripgrep $($rgManifest.version) (outside Git)."
+        $rgTmp = Join-Path $env:TEMP ("winowner-rg-" + [Guid]::NewGuid().ToString("N"))
+        New-Item -ItemType Directory -Path $rgTmp -Force | Out-Null
+        try {
+            $rgZip = Join-Path $rgTmp "ripgrep.zip"
+            Invoke-WebRequest -Uri ([string]$rgManifest.archive_url) -OutFile $rgZip -UseBasicParsing -TimeoutSec 60
+            $actualZipSha = (Get-FileHash -LiteralPath $rgZip -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($actualZipSha -ne $expectedZipSha) {
+                throw "integrity_error: ripgrep archive SHA-256 mismatch (expected $expectedZipSha, got $actualZipSha)."
+            }
+            $rgExt = Join-Path $rgTmp "ext"
+            Expand-Archive -LiteralPath $rgZip -DestinationPath $rgExt -Force
+            $rgCandidate = Join-Path $rgExt ([string]$rgManifest.exe_relative_path)
+            if (-not (Test-Path -LiteralPath $rgCandidate -PathType Leaf)) {
+                throw "integrity_error: rg.exe missing from verified ripgrep archive."
+            }
+            $actualExeSha = (Get-FileHash -LiteralPath $rgCandidate -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($actualExeSha -ne $expectedExeSha) {
+                throw "integrity_error: extracted rg.exe SHA-256 mismatch (expected $expectedExeSha, got $actualExeSha)."
+            }
+            New-Item -ItemType Directory -Path $rgBinDir -Force | Out-Null
+            $rgStage = Join-Path $rgBinDir (".rg.tmp." + [Guid]::NewGuid().ToString("N"))
+            Copy-Item -LiteralPath $rgCandidate -Destination $rgStage -Force
+            Move-Item -LiteralPath $rgStage -Destination $rgExePath -Force
+        } finally {
+            if (Test-Path -LiteralPath $rgTmp) {
+                Remove-Item -LiteralPath $rgTmp -Recurse -Force -ErrorAction SilentlyContinue
+            }
+        }
+    }
+}
 New-Item -ItemType Directory -Path $secretDir, $logDir -Force | Out-Null
 if (-not (Test-Path -LiteralPath $policyPath)) {
     Copy-Item -LiteralPath $policyExample -Destination $policyPath

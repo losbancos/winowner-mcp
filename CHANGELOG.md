@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.3.0 — Lightweight Remote Coding Agent (2026-12-26)
+
+- Expanded the Owner tool catalog from 34 to 39 (non-owner baseline unchanged at 14) with 5 new tools: `agent_process_start`, `agent_process_poll`, `agent_process_control`, `agent_code_search`, and `agent_checkpoint`.
+- Added `runtime/win_job_object.py` (stdlib `ctypes`, atomic `STARTUPINFOEXW` + `PROC_THREAD_ATTRIBUTE_JOB_LIST` + `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`) and `runtime/background_process_manager.py` so managed background jobs survive `DELETE /mcp` session teardown, bound logs via 5/25 MiB ring buffers with monotonic byte offsets, enforce atomic `request_id`/`input_id` idempotency, and terminate cleanly on revoke/Emergency Stop/adapter crash.
+- Added `runtime/code_search.py` using SHA-256-verified pinned `ripgrep 16.0.0` downloaded outside Git via `scripts/Bootstrap-WindowsMcp.ps1` (`mcp-gateway/ripgrep-manifest.json`), with shared path guards, global `200 / 32 KiB / 10s` limits, and offline-only `python_fallback` for `literal`/`files`.
+- Added `runtime/checkpoint_manager.py` for project-scoped multi-file raw-byte checkpoints with SQLite `PREPARED -> APPLIED` journals, atomic quota reservation (`1000 / 10 MiB / 100 MiB / 250 MiB / 10`), `OPEN/SEALED/ABANDONED/RESTORING/PARTIAL` states, `dry_run`, conflict detection, and optional `checkpoint_id` wiring across all 8 mutating file tools.
+- Exposed `after_log_id`/`offset` cursor parameters on `agent_task_logs` and `compact: bool = False` on `agent_read_file`, and wired the 5 new tools into `OWNER_DELEGATION_CAPABILITY_PROFILES` without weakening `P0-3`.
+
 ## v1.2.1 — Onboarding polish & live Business E2E fixes (2026-12-26)
 
 - Auto-launch **WinOwner Setup Center** directly from `go.ps1` after interactive Windows install (opt-out with `-NoOpenSetup`; skipped automatically in CI/non-interactive runs) and spawn detached persistent Setup Center processes from `Open-SetupCenter.cmd` with auto-derived `--console-port` (`port - 1`).

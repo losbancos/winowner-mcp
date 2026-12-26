@@ -100,7 +100,9 @@ AUTONOMOUS_TOOL_DEFINITIONS = {
             "type": "object",
             "properties": {
                 "task_id": {"type": "string"},
-                "limit": {"type": "integer", "description": "Maximum number of logs to return. Default 50."},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 500, "description": "Maximum number of logs to return. Default 50."},
+                "offset": {"type": "integer", "minimum": 0, "description": "Optional row offset for pagination when after_log_id is omitted."},
+                "after_log_id": {"type": "integer", "minimum": 0, "description": "Optional stable cursor: return log entries with log_id greater than this value."},
             },
             "required": ["task_id"],
             "additionalProperties": False,

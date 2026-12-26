@@ -16,7 +16,7 @@ from urllib.parse import unquote, urlsplit
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-RELEASE_VERSION = "v1.2.1"
+RELEASE_VERSION = "v1.3.0"
 
 # Ensure child Windows PowerShell 5.1 processes do not inherit PowerShell 7 PSModulePath from pwsh CI runners.
 os.environ.pop("PSModulePath", None)

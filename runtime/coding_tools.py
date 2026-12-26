@@ -51,12 +51,12 @@ _COMMAND = {"workspace_root": _WS, "argv": _ARGV, "cwd": _PATH,
             "capability_grant_id": _GRANT_ID}
 CODING_TOOL_DEFINITIONS = {
     "agent_workspace_list": ("List owner-approved workspaces, or bounded directory entries within one.", _schema({"workspace_root": _WS, "path": _PATH, "recursive": {"type": "boolean"}, "max_entries": {"type": "integer", "minimum": 1, "maximum": 2000}, "capability_grant_id": _GRANT_ID}, [])),
-    "agent_read_file": ("Read bounded UTF-8 text and its SHA-256 in a trusted workspace.",
-                        _schema({"workspace_root": _WS, "path": _PATH, "max_bytes": {"type": "integer", "minimum": 1, "maximum": MAX_FILE_BYTES}, "start_line": {"type": "integer", "minimum": 1, "maximum": 1000000}, "end_line": {"type": "integer", "minimum": 1, "maximum": 1000000}, "capability_grant_id": _GRANT_ID}, ["workspace_root", "path"])),
+    "agent_read_file": ("Read bounded UTF-8 text and its SHA-256 in a trusted workspace. Set compact=true to return only file_text without duplicate text/content aliases.",
+                        _schema({"workspace_root": _WS, "path": _PATH, "max_bytes": {"type": "integer", "minimum": 1, "maximum": MAX_FILE_BYTES}, "start_line": {"type": "integer", "minimum": 1, "maximum": 1000000}, "end_line": {"type": "integer", "minimum": 1, "maximum": 1000000}, "compact": {"type": "boolean", "description": "When true, return only file_text and metadata without duplicate text/content aliases."}, "capability_grant_id": _GRANT_ID}, ["workspace_root", "path"])),
     "agent_write_file": ("Atomically write UTF-8 text with expected SHA-256 (missing for new files) and durable backup.",
-                         _schema({"workspace_root": _WS, "path": _PATH, "content": {"type": "string", "maxLength": MAX_FILE_BYTES}, "expected_sha256": _HASH, "capability_grant_id": _GRANT_ID, "rollback_backup_id": _BACKUP_ID}, ["workspace_root", "path", "content", "expected_sha256"])),
+                         _schema({"workspace_root": _WS, "path": _PATH, "content": {"type": "string", "maxLength": MAX_FILE_BYTES}, "expected_sha256": _HASH, "checkpoint_id": {"type": "string", "minLength": 1, "maxLength": 64}, "capability_grant_id": _GRANT_ID, "rollback_backup_id": _BACKUP_ID}, ["workspace_root", "path", "content", "expected_sha256"])),
     "agent_apply_patch": ("Replace one unique exact text context, atomically, with expected SHA-256 and backup.",
-                          _schema({"workspace_root": _WS, "path": _PATH, "old_text": {"type": "string", "minLength": 1, "maxLength": MAX_FILE_BYTES}, "new_text": {"type": "string", "maxLength": MAX_FILE_BYTES}, "expected_sha256": _HASH, "capability_grant_id": _GRANT_ID}, ["workspace_root", "path", "old_text", "new_text", "expected_sha256"])),
+                          _schema({"workspace_root": _WS, "path": _PATH, "old_text": {"type": "string", "minLength": 1, "maxLength": MAX_FILE_BYTES}, "new_text": {"type": "string", "maxLength": MAX_FILE_BYTES}, "expected_sha256": _HASH, "checkpoint_id": {"type": "string", "minLength": 1, "maxLength": 64}, "capability_grant_id": _GRANT_ID}, ["workspace_root", "path", "old_text", "new_text", "expected_sha256"])),
     "agent_run_command": ("Run structured owner-approved coding argv, never a shell. Test/script code is trusted execution, not an OS sandbox.", _schema(_COMMAND, ["workspace_root", "argv"])),
     "agent_run_tests": ("Run bounded pytest argv under owner-approved trusted execution policy.", _schema(_COMMAND, ["workspace_root"])),
     "agent_git_status": ("Read bounded Git status without external hooks or user configuration.", _schema({"workspace_root": _WS, "capability_grant_id": _GRANT_ID}, ["workspace_root"])),
@@ -71,6 +71,7 @@ OWNER_FILESYSTEM_TOOL_DEFINITIONS = {
                 "path": _PATH,
                 "content": {"type": "string", "maxLength": MAX_FILE_BYTES},
                 "overwrite": {"type": "boolean"},
+                "checkpoint_id": {"type": "string", "minLength": 1, "maxLength": 64},
                 "capability_grant_id": _GRANT_ID,
             },
             ["workspace_root", "path", "content"],
@@ -83,6 +84,7 @@ OWNER_FILESYSTEM_TOOL_DEFINITIONS = {
                 "workspace_root": _WS,
                 "path": _PATH,
                 "expected_sha256": _HASH_STRICT,
+                "checkpoint_id": {"type": "string", "minLength": 1, "maxLength": 64},
                 "capability_grant_id": _GRANT_ID,
             },
             ["workspace_root", "path", "expected_sha256"],
@@ -95,6 +97,7 @@ OWNER_FILESYSTEM_TOOL_DEFINITIONS = {
                 "workspace_root": _WS,
                 "path": _PATH,
                 "exist_ok": {"type": "boolean"},
+                "checkpoint_id": {"type": "string", "minLength": 1, "maxLength": 64},
                 "capability_grant_id": _GRANT_ID,
             },
             ["workspace_root", "path"],
@@ -109,6 +112,7 @@ OWNER_FILESYSTEM_TOOL_DEFINITIONS = {
                 "recursive": {"type": "boolean"},
                 "destructive_operations_approved": {"type": "boolean"},
                 "preview_only": {"type": "boolean"},
+                "checkpoint_id": {"type": "string", "minLength": 1, "maxLength": 64},
                 "capability_grant_id": _GRANT_ID,
             },
             ["workspace_root", "path"],
@@ -124,6 +128,7 @@ OWNER_FILESYSTEM_TOOL_DEFINITIONS = {
                 "src_path": _PATH,
                 "dst_path": _PATH,
                 "overwrite": {"type": "boolean"},
+                "checkpoint_id": {"type": "string", "minLength": 1, "maxLength": 64},
                 "capability_grant_id": _GRANT_ID,
             },
             ["workspace_root"],
@@ -139,15 +144,101 @@ OWNER_FILESYSTEM_TOOL_DEFINITIONS = {
                 "src_path": _PATH,
                 "dst_path": _PATH,
                 "overwrite": {"type": "boolean"},
+                "checkpoint_id": {"type": "string", "minLength": 1, "maxLength": 64},
                 "capability_grant_id": _GRANT_ID,
             },
             ["workspace_root"],
         ),
     ),
 }
+_CP_ID = {"type": "string", "minLength": 1, "maxLength": 64}
+_REQ_ID = {"type": "string", "minLength": 1, "maxLength": 128}
+_PROC_ID = {"type": "string", "minLength": 1, "maxLength": 64}
+V130_TOOL_DEFINITIONS = {
+    "agent_process_start": (
+        "Start a managed background process inside an atomic Windows Job Object (kill-on-close, bounded 5 MiB ring buffer, combined stdout/stderr).",
+        _schema(
+            {
+                "workspace_root": _WS,
+                "cwd": _PATH,
+                "argv": _ARGV,
+                "request_id": _REQ_ID,
+                "stdin_mode": {"type": "string", "enum": ["closed", "pipe"]},
+                "timeout_seconds": {"type": "integer", "minimum": 1, "maximum": 3600},
+                "capability_grant_id": _GRANT_ID,
+            },
+            ["workspace_root", "argv", "request_id"],
+        ),
+    ),
+    "agent_process_poll": (
+        "Read-only background process inspection. action='list' lists accessible jobs; action='read' reads combined output from monotonic byte offset.",
+        _schema(
+            {
+                "action": {"type": "string", "enum": ["list", "read"]},
+                "process_id": _PROC_ID,
+                "offset": {"type": "integer", "minimum": 0},
+                "max_bytes": {"type": "integer", "minimum": 1, "maximum": 65536},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 100},
+                "cursor": {"type": "integer", "minimum": 0},
+                "capability_grant_id": _GRANT_ID,
+            },
+            ["action"],
+        ),
+    ),
+    "agent_process_control": (
+        "Control a managed background process. action='input' writes UTF-8 stdin (idempotent via input_id); action='stop' terminates the Job Object and verifies zero survivors.",
+        _schema(
+            {
+                "action": {"type": "string", "enum": ["input", "stop"]},
+                "process_id": _PROC_ID,
+                "input_id": _REQ_ID,
+                "data": {"type": "string", "maxLength": 8192},
+                "capability_grant_id": _GRANT_ID,
+            },
+            ["action", "process_id"],
+        ),
+    ),
+    "agent_code_search": (
+        "Bounded code search using SHA-256-verified pinned ripgrep (outside Git) with explicit offline literal/files Python fallback.",
+        _schema(
+            {
+                "workspace_root": _WS,
+                "path": _PATH,
+                "pattern": {"type": "string", "maxLength": 512},
+                "mode": {"type": "string", "enum": ["literal", "regex", "files"]},
+                "glob": {"type": "string", "maxLength": 256},
+                "context_lines": {"type": "integer", "minimum": 0, "maximum": 5},
+                "case_sensitive": {"type": "boolean"},
+                "max_results": {"type": "integer", "minimum": 1, "maximum": 200},
+                "max_bytes": {"type": "integer", "minimum": 1024, "maximum": 32768},
+                "timeout_seconds": {"type": "integer", "minimum": 1, "maximum": 10},
+                "capability_grant_id": _GRANT_ID,
+            },
+            ["workspace_root"],
+        ),
+    ),
+    "agent_checkpoint": (
+        "Manage multi-file coding checkpoints scoped to a project directory. action='create'|'list'|'seal'|'restore'.",
+        _schema(
+            {
+                "action": {"type": "string", "enum": ["create", "list", "seal", "restore"]},
+                "workspace_root": _WS,
+                "checkpoint_id": _CP_ID,
+                "label": {"type": "string", "maxLength": 120},
+                "paths": {"type": "array", "maxItems": 1000, "items": _PATH},
+                "dry_run": {"type": "boolean"},
+                "force": {"type": "boolean"},
+                "request_id": _REQ_ID,
+                "capability_grant_id": _GRANT_ID,
+            },
+            ["action"],
+        ),
+    ),
+}
 CODING_TOOL_NAMES = frozenset(CODING_TOOL_DEFINITIONS)
 OWNER_FILESYSTEM_TOOL_NAMES = frozenset(OWNER_FILESYSTEM_TOOL_DEFINITIONS)
-ALL_CODING_TOOL_DEFINITIONS = {**CODING_TOOL_DEFINITIONS, **OWNER_FILESYSTEM_TOOL_DEFINITIONS}
+V130_TOOL_NAMES = frozenset(V130_TOOL_DEFINITIONS)
+ALL_CODING_TOOL_DEFINITIONS = {**CODING_TOOL_DEFINITIONS, **OWNER_FILESYSTEM_TOOL_DEFINITIONS, **V130_TOOL_DEFINITIONS}
 ALL_CODING_TOOL_NAMES = frozenset(ALL_CODING_TOOL_DEFINITIONS)
 _ALIASES = {
     "agent_workspace_list": "list_directory", "agent_read_file": "read_file",
@@ -157,6 +248,9 @@ _ALIASES = {
     "agent_move_path": "write_file", "agent_copy_path": "write_file",
     "agent_run_command": "powershell_execute", "agent_run_tests": "powershell_execute",
     "agent_git_status": "git_status", "agent_git_diff": "git_diff",
+    "agent_process_start": "powershell_execute", "agent_process_poll": "read_file",
+    "agent_process_control": "powershell_execute", "agent_code_search": "search_code",
+    "agent_checkpoint": "write_file",
 }
 _WRITE = frozenset((
     "agent_write_file",
@@ -169,6 +263,9 @@ _WRITE = frozenset((
     "agent_copy_path",
     "agent_run_command",
     "agent_run_tests",
+    "agent_process_start",
+    "agent_process_control",
+    "agent_checkpoint",
 ))
 _SENSITIVE_PARTS = frozenset((".git", ".ssh", ".aws", ".azure", ".gcp", ".gnupg", ".kube", ".docker", ".codex", ".agents", "secrets", "credentials", "protect", "tunnel-client", "user data", "wallets"))
 _SECRET_NAME = re.compile(r"(?:^\.env(?:\.|$)|(?:credential|secret|token|password|api[_-]?key)|^id_(?:rsa|ed25519|ecdsa|dsa)$|^\.(?:npmrc|pypirc|netrc|gitconfig|git-credentials)$)", re.I)
@@ -226,6 +323,64 @@ class CodingToolHandler:
         self.backup_dir = self.audit_path.parent / "coding_backups"
         self._lock = threading.RLock()
         self._tls = threading.local()
+        self._process_manager = None
+        self._checkpoint_manager = None
+
+    def _get_process_manager(self):
+        with self._lock:
+            if self._process_manager is None:
+                from runtime.background_process_manager import BackgroundProcessManager
+                db_p = self.audit_path.parent.parent / "background_processes.db"
+                self._process_manager = BackgroundProcessManager(
+                    db_path=db_p,
+                    is_emergency_stop_fn=self._stopped,
+                )
+            return self._process_manager
+
+    def _get_checkpoint_manager(self):
+        with self._lock:
+            if self._checkpoint_manager is None:
+                from runtime.checkpoint_manager import CheckpointManager
+                cp_dir = self.audit_path.parent.parent / "checkpoints"
+                self._checkpoint_manager = CheckpointManager(store_dir=cp_dir)
+            return self._checkpoint_manager
+
+    def revoke_background_processes(self, authority_id: str | None = None, reason: str = "revoked_by_owner") -> list[dict[str, Any]]:
+        if self._process_manager is None:
+            return []
+        if authority_id:
+            return self._process_manager.revoke_authority(authority_id, reason=reason)
+        return self._process_manager.emergency_stop_all(reason=reason)
+
+    def emergency_stop_background_processes(self, reason: str = "emergency_stop") -> list[dict[str, Any]]:
+        if self._process_manager is None:
+            return []
+        return self._process_manager.emergency_stop_all(reason=reason)
+
+    def reset_emergency_stop_background_processes(self) -> None:
+        if self._process_manager is not None:
+            self._process_manager.reset_emergency_stop()
+
+    def _with_checkpoint(self, root: Path, args: dict, paths: list[Path], operation: str, fn):
+        cp_id = str(args.get("checkpoint_id") or "").strip()
+        if not cp_id:
+            return fn()
+        cm = self._get_checkpoint_manager()
+        rel_paths = cm.prepare_mutation(
+            checkpoint_id=cp_id,
+            workspace_root=root,
+            paths=paths,
+            operation=operation,
+        )
+        try:
+            out = fn()
+        except Exception:
+            cm.abort_mutation(checkpoint_id=cp_id, rel_paths=rel_paths)
+            raise
+        cm.commit_mutation(checkpoint_id=cp_id, workspace_root=root, rel_paths=rel_paths)
+        if isinstance(out, dict):
+            out["checkpoint_id"] = cp_id
+        return out
 
     def _req_ctx(self) -> dict[str, Any]:
         return getattr(self._tls, "ctx", None) or {}
@@ -868,9 +1023,10 @@ class CodingToolHandler:
             if not isinstance(caller_id, str) or not caller_id.strip() or caller_id.casefold() in ("anonymous", "unknown", "unauthenticated", "cloud", "remote"):
                 raise PermissionError("Authenticated caller identity is required")
             policy_obj = getattr(self.broker, "policy", None)
-            if policy_obj is not None and getattr(policy_obj, "profile", "") == "read_only" and name in _WRITE:
+            is_write_op = name in _WRITE and not (name == "agent_checkpoint" and isinstance(args, dict) and args.get("action") == "list")
+            if policy_obj is not None and getattr(policy_obj, "profile", "") == "read_only" and is_write_op:
                 raise PermissionError("Caller capability tier does not permit this operation under read_only profile")
-            if caller_tier not in ("READ", "WRITE", "EXECUTE", "SYSTEM_ADMIN") or (name in _WRITE and caller_tier not in ("WRITE", "EXECUTE", "SYSTEM_ADMIN")):
+            if caller_tier not in ("READ", "WRITE", "EXECUTE", "SYSTEM_ADMIN") or (is_write_op and caller_tier not in ("WRITE", "EXECUTE", "SYSTEM_ADMIN")):
                 raise PermissionError("Caller capability tier does not permit this operation")
             if self._stopped():
                 raise PermissionError("Emergency Stop is active")
@@ -885,7 +1041,15 @@ class CodingToolHandler:
                 if any(k != "capability_grant_id" for k in args):
                     raise ValueError("Directory listing options require workspace_root")
                 result = {"workspaces": [{"workspace_root": e["workspace_root"], "include_subdirectories": e.get("include_subdirectories", False), "allowed_tools": e.get("allowed_tools", [])} for e in self._entries() if e.get("allowed_callers") is None or caller_id in e["allowed_callers"]]}
+            elif name == "agent_process_poll":
+                result = self._exec_process_poll(args, caller_id=caller_id, auth_principal=auth_principal)
+            elif name == "agent_process_control":
+                result = self._exec_process_control(args, caller_id=caller_id, auth_principal=auth_principal)
+            elif name == "agent_checkpoint" and args.get("action") != "create":
+                result = self._exec_checkpoint_non_create(args, caller_id=caller_id, auth_principal=auth_principal)
             else:
+                if name == "agent_checkpoint" and "workspace_root" not in args:
+                    raise ValueError("workspace_root is required for action='create'")
                 root, entry = self._workspace(args["workspace_root"], name, caller_id)
                 result = self._dispatch(name, args, root, entry)
             self._audit({
@@ -1479,16 +1643,20 @@ class CodingToolHandler:
             if end < start and lines:
                 raise ValueError("end_line cannot precede start_line")
             text_slice = "".join(lines[start - 1:end])
+            is_compact = bool(args.get("compact", False))
             res_read: dict[str, Any] = {
                 "file_text": text_slice,
-                "text": text_slice,
-                "content": text_slice,
                 "sha256": hashlib.sha256(data).hexdigest(),
                 "bytes": len(data),
                 "start_line": start,
                 "end_line": min(end, len(lines)),
                 "total_lines": len(lines),
             }
+            if is_compact:
+                res_read["compact"] = True
+            else:
+                res_read["text"] = text_slice
+                res_read["content"] = text_slice
             consumed_grant = self._req_ctx().get("consumed_grant")
             if consumed_grant is not None:
                 res_read["grant_id"] = consumed_grant.get("grant_id")
@@ -1497,19 +1665,87 @@ class CodingToolHandler:
                     res_read["authorization_mode"] = self._req_ctx().get("authorization_mode", "OWNER_GLOBAL_FILESYSTEM")
             return res_read
         if name == "agent_create_file":
-            return self._create_file(root, args)
+            p = self._path(root, args["path"], write=True)
+            return self._with_checkpoint(root, args, [p], "agent_create_file", lambda: self._create_file(root, args))
         if name == "agent_delete_file":
-            return self._delete_file(root, args)
+            p = self._path(root, args["path"], write=True)
+            return self._with_checkpoint(root, args, [p], "agent_delete_file", lambda: self._delete_file(root, args))
         if name == "agent_create_directory":
-            return self._create_directory(root, args)
+            p = self._path(root, args["path"], write=True)
+            return self._with_checkpoint(root, args, [p], "agent_create_directory", lambda: self._create_directory(root, args))
         if name == "agent_delete_directory":
-            return self._delete_directory(root, args)
+            p = self._path(root, args["path"], write=True)
+            return self._with_checkpoint(root, args, [p], "agent_delete_directory", lambda: self._delete_directory(root, args))
         if name == "agent_move_path":
-            return self._move_path(root, args)
+            raw_src = args.get("source_path") or args.get("src_path")
+            raw_dst = args.get("destination_path") or args.get("dst_path")
+            cps = [self._path(root, x, write=True) for x in (raw_src, raw_dst) if x]
+            return self._with_checkpoint(root, args, cps, "agent_move_path", lambda: self._move_path(root, args))
         if name == "agent_copy_path":
-            return self._copy_path(root, args)
+            raw_dst = args.get("destination_path") or args.get("dst_path")
+            cps = [self._path(root, raw_dst, write=True)] if raw_dst else []
+            return self._with_checkpoint(root, args, cps, "agent_copy_path", lambda: self._copy_path(root, args))
         if name in ("agent_write_file", "agent_apply_patch"):
-            return self._write(root, args, name == "agent_apply_patch")
+            p = self._path(root, args["path"], write=True)
+            return self._with_checkpoint(root, args, [p], name, lambda: self._write(root, args, name == "agent_apply_patch"))
+        if name == "agent_code_search":
+            from runtime.code_search import code_search
+            s_root = self._path(root, args.get("path", "."))
+            if not s_root.exists():
+                raise ValueError("search path does not exist")
+            return code_search(
+                workspace_root=root,
+                search_root=s_root,
+                mode=args.get("mode", "literal"),
+                pattern=args.get("pattern", ""),
+                glob_pattern=args.get("glob", ""),
+                context_lines=int(args.get("context_lines", 0)),
+                max_results=int(args.get("max_results", 200)),
+                max_bytes=int(args.get("max_bytes", 32768)),
+                timeout_seconds=float(args.get("timeout_seconds", 10)),
+                case_sensitive=bool(args.get("case_sensitive", False)),
+            )
+        if name == "agent_process_start":
+            cwd = self._path(root, args.get("cwd", "."))
+            if not cwd.is_dir():
+                raise ValueError("cwd must be a directory")
+            ctx = self._req_ctx()
+            principal = ctx.get("auth_principal")
+            auth_id, auth_exp = self._resolve_process_authority(principal, ctx)
+            caller = str(ctx.get("caller_id") or "local_owner")
+            stdin_mode = args.get("stdin_mode", "closed")
+            # Apply existing command policy unless bare shell blocked by manager
+            argv = self._command(root, cwd, entry, list(args["argv"]), tests_only=False)
+            pm = self._get_process_manager()
+            return pm.start(
+                argv=argv,
+                cwd=str(cwd),
+                workspace_root=str(root),
+                request_id=args["request_id"],
+                principal_id=caller,
+                authority_id=auth_id,
+                authority_expires_at=auth_exp,
+                stdin_mode=stdin_mode,
+                timeout_seconds=args.get("timeout_seconds"),
+            )
+        if name == "agent_checkpoint":
+            # action == 'create'
+            allowed = {"action", "workspace_root", "label", "paths", "capability_grant_id"}
+            extra = set(args.keys()) - allowed
+            if extra:
+                raise ValueError(f"Unexpected parameters for action='create': {sorted(extra)}")
+            ctx = self._req_ctx()
+            principal = ctx.get("auth_principal")
+            auth_id, auth_exp = self._resolve_process_authority(principal, ctx)
+            cm = self._get_checkpoint_manager()
+            return cm.create(
+                workspace_root=root,
+                principal_id=str(ctx.get("caller_id") or "local_owner"),
+                authority_id=auth_id,
+                authority_expires_at=auth_exp,
+                label=str(args.get("label") or ""),
+                paths=list(args.get("paths") or []),
+            )
         if name in ("agent_git_status", "agent_git_diff"):
             return self._git(root, entry, name, args)
         cwd = self._path(root, args.get("cwd", "."))
@@ -2124,3 +2360,113 @@ class CodingToolHandler:
                 stream.close()
         result = {"stdout": bytes(buffers[0]).decode("utf-8", errors="replace"), "stderr": bytes(buffers[1]).decode("utf-8", errors="replace"), "returncode": proc.returncode, "timed_out": timed_out, "emergency_stopped": stopped, "truncated": any(truncated)}
         return redact_secrets(result) if redact else result
+
+    def _resolve_process_authority(self, principal: Any, ctx: dict[str, Any]) -> tuple[str, float | None]:
+        """Derive authoritative authority_id and expiry from verified principal/grant context."""
+        if principal is not None:
+            meta = getattr(principal, "metadata", {}) or {}
+            payload_tok = meta.get("payload") if isinstance(meta, dict) and isinstance(meta.get("payload"), dict) else {}
+            delegation_id = str(getattr(principal, "delegation_id", "") or payload_tok.get("delegation_id") or "").strip()
+            grant_id = str(ctx.get("capability_grant_id") or getattr(principal, "jti", "") or "").strip()
+            exp_raw = payload_tok.get("exp")
+            auth_exp = float(exp_raw) if exp_raw is not None else None
+            auth_id = delegation_id or grant_id or str(getattr(principal, "client_id", "") or ctx.get("caller_id") or "local_owner")
+            return auth_id, auth_exp
+        return str(ctx.get("caller_id") or "local_owner"), None
+
+    def _is_owner_principal(self, auth_principal: Any) -> bool:
+        return bool(
+            auth_principal is not None
+            and getattr(auth_principal, "is_owner", False) is True
+            and "mcp:owner" in (getattr(auth_principal, "scopes", frozenset()) or frozenset())
+        )
+
+    def _exec_process_poll(self, args: dict[str, Any], *, caller_id: str, auth_principal: Any) -> dict[str, Any]:
+        action = args["action"]
+        is_owner = self._is_owner_principal(auth_principal)
+        pm = self._get_process_manager()
+        if action == "list":
+            forbidden = {"process_id", "offset", "max_bytes"} & set(args.keys())
+            if forbidden:
+                raise ValueError(f"Unexpected parameters for action='list': {sorted(forbidden)}")
+            return pm.list_processes(
+                principal_id=caller_id,
+                is_owner=is_owner,
+                limit=int(args.get("limit", 20)),
+                cursor=int(args.get("cursor", 0)),
+            )
+        if action == "read":
+            forbidden = {"limit", "cursor"} & set(args.keys())
+            if forbidden:
+                raise ValueError(f"Unexpected parameters for action='read': {sorted(forbidden)}")
+            if "process_id" not in args or "offset" not in args:
+                raise ValueError("process_id and offset are required for action='read'")
+            return pm.read_output(
+                process_id=args["process_id"],
+                offset=int(args["offset"]),
+                max_bytes=int(args.get("max_bytes", 32768)),
+                principal_id=caller_id,
+                is_owner=is_owner,
+            )
+        raise ValueError(f"Unsupported process poll action: {action}")
+
+    def _exec_process_control(self, args: dict[str, Any], *, caller_id: str, auth_principal: Any) -> dict[str, Any]:
+        action = args["action"]
+        is_owner = self._is_owner_principal(auth_principal)
+        ctx = self._req_ctx()
+        auth_id, _ = self._resolve_process_authority(auth_principal, ctx)
+        pm = self._get_process_manager()
+        if action == "input":
+            if "input_id" not in args or "data" not in args:
+                raise ValueError("input_id and data are required for action='input'")
+            return pm.send_input(
+                process_id=args["process_id"],
+                input_id=args["input_id"],
+                data=args["data"],
+                principal_id=caller_id,
+                authority_id=auth_id,
+                is_owner=is_owner,
+            )
+        if action == "stop":
+            forbidden = {"input_id", "data"} & set(args.keys())
+            if forbidden:
+                raise ValueError(f"Unexpected parameters for action='stop': {sorted(forbidden)}")
+            return pm.stop(
+                process_id=args["process_id"],
+                principal_id=caller_id,
+                is_owner=is_owner,
+            )
+        raise ValueError(f"Unsupported process control action: {action}")
+
+    def _exec_checkpoint_non_create(self, args: dict[str, Any], *, caller_id: str, auth_principal: Any) -> dict[str, Any]:
+        action = args["action"]
+        is_owner = self._is_owner_principal(auth_principal)
+        cm = self._get_checkpoint_manager()
+        if action == "list":
+            forbidden = {"checkpoint_id", "label", "paths", "dry_run", "force", "request_id", "workspace_root"} & set(args.keys())
+            if forbidden:
+                raise ValueError(f"Unexpected parameters for action='list': {sorted(forbidden)}")
+            return cm.list_checkpoints(principal_id=caller_id, is_owner=is_owner)
+        if action == "seal":
+            forbidden = {"label", "paths", "dry_run", "force", "request_id", "workspace_root"} & set(args.keys())
+            if forbidden:
+                raise ValueError(f"Unexpected parameters for action='seal': {sorted(forbidden)}")
+            if "checkpoint_id" not in args:
+                raise ValueError("checkpoint_id is required for action='seal'")
+            return cm.seal(checkpoint_id=args["checkpoint_id"], principal_id=caller_id, is_owner=is_owner)
+        if action == "restore":
+            forbidden = {"label", "paths", "workspace_root"} & set(args.keys())
+            if forbidden:
+                raise ValueError(f"Unexpected parameters for action='restore': {sorted(forbidden)}")
+            if "checkpoint_id" not in args:
+                raise ValueError("checkpoint_id is required for action='restore'")
+            return cm.restore(
+                checkpoint_id=args["checkpoint_id"],
+                request_id=str(args.get("request_id") or ""),
+                dry_run=bool(args.get("dry_run", False)),
+                force=bool(args.get("force", False)),
+                principal_id=caller_id,
+                is_owner=is_owner,
+                is_authority_valid=not self._is_cloud_owner_grant_revoked_or_missing(require_active_for_owner=False),
+            )
+        raise ValueError(f"Unsupported checkpoint action: {action}")

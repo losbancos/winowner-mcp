@@ -69,7 +69,7 @@ DEFAULT_BACKEND_ENV_FILE = Path(
 )
 
 OWNER_DELEGATION_CAPABILITY_PROFILES: dict[str, list[str]] = {
-    "FILE_READ": ["agent_workspace_list", "agent_read_file"],
+    "FILE_READ": ["agent_workspace_list", "agent_read_file", "agent_code_search", "agent_process_poll"],
     "FILE_WRITE": [
         "agent_create_file",
         "agent_write_file",
@@ -79,6 +79,7 @@ OWNER_DELEGATION_CAPABILITY_PROFILES: dict[str, list[str]] = {
         "agent_delete_directory",
         "agent_move_path",
         "agent_copy_path",
+        "agent_checkpoint",
     ],
     "SECURITY_CONTROL_EDIT": [
         "SECURITY_CONTROL_EDIT",
@@ -93,9 +94,22 @@ OWNER_DELEGATION_CAPABILITY_PROFILES: dict[str, list[str]] = {
         "agent_copy_path",
     ],
     "GIT": ["agent_git_status", "agent_git_diff", "agent_run_command"],
-    "SHELL": ["agent_powershell_execute", "agent_run_command", "agent_system_status"],
+    "SHELL": [
+        "agent_powershell_execute",
+        "agent_run_command",
+        "agent_system_status",
+        "agent_process_start",
+        "agent_process_poll",
+        "agent_process_control",
+    ],
     "TEST": ["agent_run_tests", "agent_run_command"],
-    "BUILD": ["agent_powershell_execute", "agent_run_command"],
+    "BUILD": [
+        "agent_powershell_execute",
+        "agent_run_command",
+        "agent_process_start",
+        "agent_process_poll",
+        "agent_process_control",
+    ],
     "DESKTOP": [
         "agent_desktop_screenshot",
         "agent_get_active_window",
@@ -136,6 +150,11 @@ OWNER_DELEGATION_CAPABILITY_PROFILES: dict[str, list[str]] = {
         "agent_git_diff",
         "agent_run_command",
         "agent_run_tests",
+        "agent_process_start",
+        "agent_process_poll",
+        "agent_process_control",
+        "agent_code_search",
+        "agent_checkpoint",
     ],
 }
 
@@ -2767,6 +2786,13 @@ class _SQLiteOAuthPersistence:
                         (jti, cid, now, now + 86400 * 30, reason),
                     )
                     revoked_tokens += 1
+        _notify_revocation_listeners(
+            delegation_id=delegation_id,
+            grant_id=grant_id,
+            client_id=client_id,
+            revoke_all=revoke_all,
+            reason=reason,
+        )
         return {
             "ok": True,
             "revoked": bool(revoked_delegations > 0 or revoked_grants > 0 or revoked_tokens > 0 or revoke_all),
@@ -2775,6 +2801,22 @@ class _SQLiteOAuthPersistence:
             "revoked_tokens": revoked_tokens,
             "reason": reason,
         }
+
+
+_REVOCATION_LISTENERS: list[Callable[..., Any]] = []
+
+
+def register_revocation_listener(cb: Callable[..., Any]) -> None:
+    if cb not in _REVOCATION_LISTENERS:
+        _REVOCATION_LISTENERS.append(cb)
+
+
+def _notify_revocation_listeners(*, delegation_id: str | None, grant_id: str | None, client_id: str | None, revoke_all: bool, reason: str) -> None:
+    for cb in list(_REVOCATION_LISTENERS):
+        try:
+            cb(delegation_id=delegation_id, grant_id=grant_id, client_id=client_id, revoke_all=revoke_all, reason=reason)
+        except Exception:
+            pass
 
 
 def resolve_oauth_db_path(

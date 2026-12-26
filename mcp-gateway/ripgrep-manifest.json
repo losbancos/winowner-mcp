@@ -1,0 +1,13 @@
+{
+  "name": "ripgrep",
+  "version": "16.0.0",
+  "platform": "win32-x64",
+  "target": "x86_64-pc-windows-msvc",
+  "archive_url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-pc-windows-msvc.zip",
+  "archive_sha256": "f418ae83e63046a94a7b5f3a44bf3a169f66e689164856ecee02547131c73931",
+  "archive_bytes": 1782487,
+  "exe_relative_path": "ripgrep-16.0.0-x86_64-pc-windows-msvc/rg.exe",
+  "exe_sha256": "a140ac0ec5346e6aa59e13bdb09f001237632bafcede54c13b885e08efcecf64",
+  "exe_bytes": 4074496,
+  "license": "MIT OR Unlicense"
+}

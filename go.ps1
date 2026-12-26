@@ -10,7 +10,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Ref = 'v1.2.1',
+    [string]$Ref = 'v1.3.0',
     [ValidateRange(1024,65535)][int]$Port = 8768,
     [string]$InstallRoot = '',
     [string]$ArchivePath = '',
@@ -26,7 +26,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $project = 'losbancos/winowner-mcp'
-$display = 'WinOwner MCP v1.2.1'
+$display = 'WinOwner MCP v1.3.0'
 if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) {
     throw 'Windows 10/11 is required.'
 }
@@ -34,7 +34,7 @@ if ($Ref -notmatch '^[a-zA-Z0-9_./-]+$' -or $Ref.Contains('..') -or $Ref.StartsW
     throw 'Invalid repository reference.'
 }
 if (-not $InstallRoot) {
-    $InstallRoot = Join-Path $env:LOCALAPPDATA 'WinOwnerMCP\v1.2.1'
+    $InstallRoot = Join-Path $env:LOCALAPPDATA 'WinOwnerMCP\v1.3.0'
 }
 $InstallRoot = [IO.Path]::GetFullPath($InstallRoot)
 $archiveUrl = "https://github.com/$project/archive/refs/tags/$Ref.zip"

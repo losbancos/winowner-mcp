@@ -695,7 +695,8 @@ def serialize_autonomous_read_file_result(output: Any) -> str:
         if text_val is None:
             text_val = output.get("content", "")
         wire_dict["file_text"] = text_val
-        wire_dict["text"] = text_val
+        if not bool(output.get("compact", False)):
+            wire_dict["text"] = text_val
     wire_str = safe_json_result(wire_dict)
     client_visible = simulate_chatgpt_mcp_client_parse(
         {"content": [{"type": "text", "text": wire_str}], "isError": False}
@@ -773,7 +774,7 @@ def assemble_autonomous_tool_catalog(
 
     if is_owner_full_control:
         if include_coding_tools:
-            from runtime.coding_tools import OWNER_FILESYSTEM_TOOL_DEFINITIONS
+            from runtime.coding_tools import OWNER_FILESYSTEM_TOOL_DEFINITIONS, V130_TOOL_DEFINITIONS
             definitions.update(OWNER_FILESYSTEM_TOOL_DEFINITIONS)
             for name in OWNER_FILESYSTEM_TOOL_DEFINITIONS:
                 annotations_map[name] = {
@@ -782,6 +783,12 @@ def assemble_autonomous_tool_catalog(
                     "idempotentHint": False,
                     "openWorldHint": False,
                 }
+            definitions.update(V130_TOOL_DEFINITIONS)
+            annotations_map["agent_process_start"] = {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": True, "openWorldHint": True}
+            annotations_map["agent_process_poll"] = {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False}
+            annotations_map["agent_process_control"] = {"readOnlyHint": False, "destructiveHint": True, "idempotentHint": False, "openWorldHint": True}
+            annotations_map["agent_code_search"] = {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False}
+            annotations_map["agent_checkpoint"] = {"readOnlyHint": False, "destructiveHint": True, "idempotentHint": False, "openWorldHint": False}
 
         from runtime.agent_mcp_tools import AUTONOMOUS_TOOL_DEFINITIONS
         for t in ("agent_task_pause", "agent_task_resume", "agent_task_cancel", "agent_emergency_stop"):
@@ -1019,14 +1026,27 @@ class MCPGatewayServer:
         return (PROJECT_ROOT / "runtime" / "EMERGENCY_STOP").exists()
 
     def engage_emergency_stop(self, reason: str = "emergency_stop") -> dict[str, Any]:
-        """Engage Emergency Stop across Policy, SessionManager, ExecutionJobManager, and DesktopAgent."""
+        """Engage Emergency Stop across Policy, SessionManager, ExecutionJobManager, BackgroundProcessManager, and DesktopAgent."""
         self.policy.register_subsystems(exec_ops=self.exec_ops, desktop_agent=self.desktop)
-        return self.policy.engage_emergency_stop(reason=reason)
+        res = self.policy.engage_emergency_stop(reason=reason)
+        if hasattr(self, "_coding_tool_handler") and hasattr(self._coding_tool_handler, "emergency_stop_background_processes"):
+            try:
+                killed = self._coding_tool_handler.emergency_stop_background_processes(reason=reason)
+                res["background_processes_killed"] = len(killed)
+            except Exception:
+                pass
+        return res
 
     def reset_emergency_stop(self) -> dict[str, Any]:
-        """Clear Emergency Stop across Policy and DesktopAgent."""
+        """Clear Emergency Stop across Policy, BackgroundProcessManager, and DesktopAgent."""
         self.policy.register_subsystems(exec_ops=self.exec_ops, desktop_agent=self.desktop)
-        return self.policy.reset_emergency_stop()
+        res = self.policy.reset_emergency_stop()
+        if hasattr(self, "_coding_tool_handler") and hasattr(self._coding_tool_handler, "reset_emergency_stop_background_processes"):
+            try:
+                self._coding_tool_handler.reset_emergency_stop_background_processes()
+            except Exception:
+                pass
+        return res
 
     def switch_policy_profile(self, target_profile: str, *, reason: str = "owner_approved_profile_switch") -> str:
         """Switch the active gateway policy profile live while preserving runtime isolation and E-Stop."""
@@ -2144,6 +2164,21 @@ class MCPGatewayServer:
                                 agent_handler.broker,
                                 audit_path=coding_audit_p,
                             )
+                            try:
+                                from http_server import register_revocation_listener
+                                _cth_ref = self._coding_tool_handler
+                                def _on_revoke(*, delegation_id=None, grant_id=None, client_id=None, revoke_all=False, reason="revoked_by_owner"):
+                                    if revoke_all:
+                                        _cth_ref.revoke_background_processes(None, reason=reason)
+                                    elif delegation_id:
+                                        _cth_ref.revoke_background_processes(delegation_id, reason=reason)
+                                    elif grant_id:
+                                        _cth_ref.revoke_background_processes(grant_id, reason=reason)
+                                    elif client_id:
+                                        _cth_ref.revoke_background_processes(client_id, reason=reason)
+                                register_revocation_listener(_on_revoke)
+                            except Exception:
+                                pass
                         output = self._coding_tool_handler.execute_tool(
                             tool_name, tool_args, caller_tier=caller_tier,
                             surface="cloud_coding", caller_id=caller_id,
