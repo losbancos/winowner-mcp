@@ -35,7 +35,7 @@ def get_release_identity() -> dict[str, Any]:
     if _CACHED_RELEASE_IDENTITY is not None and _CACHED_KEY == chosen_key and chosen_key[0]:
         return dict(_CACHED_RELEASE_IDENTITY)
 
-    raw_version = str(manifest_data.get("version") or "v1.3.0").strip()
+    raw_version = str(manifest_data.get("version") or "v1.3.1").strip()
     rel_version = raw_version if raw_version.startswith("v") else f"v{raw_version}"
     source_commit = str(manifest_data.get("source_commit") or "")
     build_id = str(manifest_data.get("build_id") or "")
@@ -44,6 +44,7 @@ def get_release_identity() -> dict[str, Any]:
     if not source_commit or source_commit in ("unknown", "HEAD"):
         try:
             import subprocess
+            import sys
             proc = subprocess.run(
                 ["git", "rev-parse", "HEAD"],
                 cwd=str(PROJECT_ROOT),
@@ -51,6 +52,7 @@ def get_release_identity() -> dict[str, Any]:
                 text=True,
                 timeout=3.0,
                 check=False,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000) if sys.platform == "win32" else 0,
             )
             if proc.returncode == 0 and proc.stdout.strip():
                 source_commit = proc.stdout.strip()

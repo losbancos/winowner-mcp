@@ -9,7 +9,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $target = Join-Path $env:TEMP ('winowner-online-smoke-' + $Port + '-' + [Guid]::NewGuid().ToString('N'))
-$zip = Join-Path $root 'dist\winowner-mcp-v1.3.0.zip'
+$zip = Join-Path $root 'dist\winowner-mcp-v1.3.1.zip'
 $taskName = "WinOwnerMCP-$Port"
 if (Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue) {
     throw "Refusing test: $taskName already exists."
@@ -19,7 +19,7 @@ if (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyCon
 }
 $ok = $false
 try {
-    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Build-ReleasePackage.ps1') -ProjectRoot $root -Version v1.3.0
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Build-ReleasePackage.ps1') -ProjectRoot $root -Version v1.3.1
     if ($LASTEXITCODE -ne 0) { throw "Release build failed." }
     & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'go.ps1') -ArchivePath $zip -InstallRoot $target -Port $Port -NoPythonInstall -NoOpenSetup
     if ($LASTEXITCODE -ne 0) { throw "One-command full local install failed." }

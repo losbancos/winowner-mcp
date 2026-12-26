@@ -1148,6 +1148,7 @@ class FileCodeOperations:
             errors="replace",
             timeout=timeout,
             env=env,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000) if os.name == "nt" else 0,
         )
 
     def git_status(

@@ -330,7 +330,15 @@ def _run_ripgrep(
             proc.close()
         raw_out = b"".join(chunks).decode("utf-8", errors="replace")
     else:
-        cp = subprocess.run(argv, cwd=str(root), env=_safe_search_env(), capture_output=True, text=True, timeout=timeout_seconds)
+        cp = subprocess.run(
+            argv,
+            cwd=str(root),
+            env=_safe_search_env(),
+            capture_output=True,
+            text=True,
+            timeout=timeout_seconds,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000) if os.name == "nt" else 0,
+        )
         raw_out = cp.stdout
         exit_code = cp.returncode
         timed_out = False

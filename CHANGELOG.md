@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.3.1 — Headless subprocess execution under pythonw.exe (2026-12-26)
+
+- Enforced `CREATE_NO_WINDOW` (`0x08000000`), `stdin=subprocess.DEVNULL`, `-NoLogo`, and `STARTF_USESHOWWINDOW` (`SW_HIDE`) in `runtime/process_runner.py` (`execute_powershell_tree` / `agent_powershell_execute`) and all internal `powershell.exe`, `git.exe`, `taskkill.exe`, `icacls.exe`, and `rg.exe` subprocess spawns across `backend/`, `mcp-gateway/`, `runtime/`, and `scripts/Run-WinOwnerMcp.py` so background `pythonw.exe` services never flash console windows or steal desktop focus.
+- Added Windows `pythonw.exe` headless regression suite (`tests/test_headless_no_window.py`) verifying `MainWindowHandle == 0` and `GetConsoleWindow() == 0`.
+
 ## v1.3.0 — Lightweight Remote Coding Agent (2026-12-26)
 
 - Expanded the Owner tool catalog from 34 to 39 (non-owner baseline unchanged at 14) with 5 new tools: `agent_process_start`, `agent_process_poll`, `agent_process_control`, `agent_code_search`, and `agent_checkpoint`.

@@ -20,6 +20,17 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import psutil
 
+_WIN_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000) if sys.platform == "win32" else 0
+
+
+def _hidden_startupinfo() -> Any:
+    if sys.platform != "win32":
+        return None
+    si = subprocess.STARTUPINFO()
+    si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+    si.wShowWindow = 0
+    return si
+
 
 @dataclass
 class ProcessTreeResult:
@@ -141,6 +152,7 @@ def terminate_process_tree(
                 capture_output=True,
                 text=True,
                 timeout=max(2.0, min(timeout_seconds, 5.0)),
+                creationflags=_WIN_NO_WINDOW,
             )
         except Exception as tk_err:
             cleanup_error = f"taskkill parent error: {tk_err}"
@@ -159,6 +171,7 @@ def terminate_process_tree(
                     capture_output=True,
                     text=True,
                     timeout=2.0,
+                    creationflags=_WIN_NO_WINDOW,
                 )
             except Exception:
                 pass
@@ -224,6 +237,7 @@ def execute_powershell_tree(
     start_mono = time.monotonic()
     ps_args = [
         powershell_executable,
+        "-NoLogo",
         "-NoProfile",
         "-NonInteractive",
         "-ExecutionPolicy",
@@ -278,8 +292,11 @@ def execute_powershell_tree(
         proc = subprocess.Popen(
             ps_args,
             cwd=str_cwd,
+            stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
+            creationflags=_WIN_NO_WINDOW,
+            startupinfo=_hidden_startupinfo(),
         )
         parent_pid = proc.pid
         try:

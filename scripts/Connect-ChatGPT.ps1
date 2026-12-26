@@ -375,7 +375,7 @@ mcp:
         }
     }
     $bkpManifest=[ordered]@{
-        schema_version='1.3.0'
+        schema_version='1.3.1'
         created_at=(Get-Date).ToString('o')
         port=$Port
         task_name=$taskName
@@ -452,7 +452,7 @@ mcp:
         if(-not $ready){throw 'Tunnel is not ready. Check the runtime key, network and workspace permissions; retry setup.'}
     }else{
         Write-TunnelReport @{
-            schema_version='1.3.0'
+            schema_version='1.3.1'
             status='TUNNEL_PREPARED'
             port=$Port
             task_name=$taskName
@@ -468,7 +468,7 @@ mcp:
     }
 
     Write-TunnelReport @{
-        schema_version='1.3.0'
+        schema_version='1.3.1'
         status=if($hadExistingTask){'TUNNEL_RECONFIGURE_PASS'}else{'TUNNEL_SETUP_PASS'}
         port=$Port
         task_name=$taskName
@@ -545,7 +545,7 @@ mcp:
         Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction SilentlyContinue
     }
     Write-TunnelReport @{
-        schema_version='1.3.0'
+        schema_version='1.3.1'
         status='TUNNEL_SETUP_FAILED'
         port=$Port
         task_name=$taskName

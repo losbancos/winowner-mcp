@@ -126,6 +126,7 @@ def _kill_process_tree(pid: int, tracked_pids: set[int] | None = None) -> tuple[
                 shell=False,
                 capture_output=True,
                 timeout=5,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000) if os.name == "nt" else 0,
             )
         except Exception:
             pass
@@ -563,6 +564,7 @@ class AutonomousAgentController:
                 text=True,
                 env=sanitized_env,
                 shell=False,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000) if os.name == "nt" else 0,
             )
         except Exception as ex:
             return False, None, f"Failed to spawn process {exec_argv[0]}: {ex}"
