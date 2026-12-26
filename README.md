@@ -1,6 +1,6 @@
 <div align="center">
 
-# WinOwner MCP v1.3.0
+# WinOwner MCP v1.3.1
 
 **Your Windows PC. Your AI agent. Your control.**
 
@@ -25,10 +25,10 @@ Connect ChatGPT to your own Windows workstation for remote coding, file and Git 
 On Windows 10/11 x64, open **Command Prompt (CMD)** and run the version-pinned installer:
 
 ```cmd
-powershell -NoP -C "irm https://github.com/losbancos/winowner-mcp/raw/v1.3.0/go.ps1|iex"
+powershell -NoP -C "irm https://github.com/losbancos/winowner-mcp/raw/v1.3.1/go.ps1|iex"
 ```
 
-This command downloads and executes the project's installer. Prefer reviewing `go.ps1` first, or use the [release ZIP and SHA-256 checksum](https://github.com/losbancos/winowner-mcp/releases/tag/v1.3.0), extract it, and double-click `Install-WinOwner.cmd`.
+This command downloads and executes the project's installer. Prefer reviewing `go.ps1` first, or use the [release ZIP and SHA-256 checksum](https://github.com/losbancos/winowner-mcp/releases/tag/v1.3.1), extract it, and double-click `Install-WinOwner.cmd`.
 
 You need an eligible ChatGPT workspace with permission to add custom MCP servers, an authorized OpenAI Platform organization, and an outbound Internet connection. See [requirements](#system-requirements).
 
@@ -39,7 +39,7 @@ You need an eligible ChatGPT workspace with permission to add custom MCP servers
 | **3 · Authorize** | Keep Read-Only, choose Scoped folders, or confirm Owner access locally. Review the scope and time limit. |
 | **4 · Ready** | Click Refresh in ChatGPT plugin settings, then verify the available tools and permissions. Use Setup Center to manage or revoke access. |
 
-Installed by default in `%LOCALAPPDATA%\WinOwnerMCP\v1.3.0`. Reopen the bilingual wizard with `Open-SetupCenter.cmd` or `Check-WinOwner.cmd -OpenSetupCenter`.
+Installed by default in `%LOCALAPPDATA%\WinOwnerMCP\v1.3.1`. Reopen the bilingual wizard with `Open-SetupCenter.cmd` or `Check-WinOwner.cmd -OpenSetupCenter`.
 
 ### Connect to ChatGPT
 
@@ -69,7 +69,7 @@ Use an approved OpenAI organization and ChatGPT workspace. The four illustrated 
 2. **Select organization and workspace:** choose the authorized OpenAI organization and target **ChatGPT workspace** (including your **ChatGPT Business workspace** if using Business; for personal/single-org setups, keep your default organization and workspace).
 3. **Create the tunnel:** click **Create**, then copy the generated `Tunnel ID` (`tunnel_...`).
 
-Next, paste your `Tunnel ID` and Runtime API key into **WinOwner Setup Center** (`Open-SetupCenter.cmd`, opened automatically after install) and click **Connect and continue** (optional CLI fallback: `Connect-ChatGPT.cmd` in `%LOCALAPPDATA%\WinOwnerMCP\v1.3.0`).
+Next, paste your `Tunnel ID` and Runtime API key into **WinOwner Setup Center** (`Open-SetupCenter.cmd`, opened automatically after install) and click **Connect and continue** (optional CLI fallback: `Connect-ChatGPT.cmd` in `%LOCALAPPDATA%\WinOwnerMCP\v1.3.1`).
 
 #### Step 3 · Create the ChatGPT Plugin
 
@@ -125,7 +125,7 @@ WinOwner is an independent open-source MCP gateway. Code, commands and desktop o
 | Multi-file checkpoints | Track supported file changes and preview restore conflicts. Use Git/backups as well; do not rely on checkpoints as your only backup. |
 | Compact reads & log cursors | Request line ranges, compact file results and paged task logs to reduce unnecessary output. |
 
-Existing workflows include scoped file editing, Git inspection, command/test execution, owner-approved desktop observation and interaction, diagnostics, updates and uninstall. [Changelog](CHANGELOG.md) · [Release notes](https://github.com/losbancos/winowner-mcp/releases/tag/v1.3.0).
+Existing workflows include scoped file editing, Git inspection, command/test execution, owner-approved desktop observation and interaction, diagnostics, updates and uninstall. [Changelog](CHANGELOG.md) · [Release notes](https://github.com/losbancos/winowner-mcp/releases/tag/v1.3.1).
 
 ## Usage examples
 

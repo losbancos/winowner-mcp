@@ -1,6 +1,6 @@
 <div align="center">
 
-# WinOwner MCP v1.3.0
+# WinOwner MCP v1.3.1
 
 **Máy Windows của bạn. AI của bạn. Quyền kiểm soát của bạn.**
 
@@ -25,10 +25,10 @@ Kết nối ChatGPT với máy Windows để lập trình từ xa, làm việc v
 Trên Windows 10/11 x64, mở **Command Prompt (CMD)** rồi chạy lệnh cài đặt ghim phiên bản:
 
 ```cmd
-powershell -NoP -C "irm https://github.com/losbancos/winowner-mcp/raw/v1.3.0/go.ps1|iex"
+powershell -NoP -C "irm https://github.com/losbancos/winowner-mcp/raw/v1.3.1/go.ps1|iex"
 ```
 
-Lệnh này tải và thực thi bộ cài của dự án. Nên xem trước `go.ps1`, hoặc tải [ZIP và mã kiểm tra SHA-256](https://github.com/losbancos/winowner-mcp/releases/tag/v1.3.0), giải nén rồi nhấp đúp `Install-WinOwner.cmd`.
+Lệnh này tải và thực thi bộ cài của dự án. Nên xem trước `go.ps1`, hoặc tải [ZIP và mã kiểm tra SHA-256](https://github.com/losbancos/winowner-mcp/releases/tag/v1.3.1), giải nén rồi nhấp đúp `Install-WinOwner.cmd`.
 
 Cần tài khoản/workspace ChatGPT đủ điều kiện thêm custom MCP server, quyền OpenAI Platform phù hợp và Internet. Xem [yêu cầu hệ thống](#yêu-cầu-hệ-thống).
 
@@ -39,7 +39,7 @@ Cần tài khoản/workspace ChatGPT đủ điều kiện thêm custom MCP serve
 | **3 · Cấp quyền** | Giữ Chỉ xem, chọn thư mục Scoped hoặc xác nhận quyền Owner tại máy. Kiểm tra phạm vi và thời hạn quyền. |
 | **4 · Sẵn sàng** | Bấm Refresh trong Plugin settings rồi kiểm tra công cụ và mức quyền thực tế. Quản lý/thu hồi quyền trong Setup Center. |
 
-Thư mục cài mặc định: `%LOCALAPPDATA%\WinOwnerMCP\v1.3.0`. Mở lại trình hướng dẫn Việt/Anh bằng `Open-SetupCenter.cmd` hoặc `Check-WinOwner.cmd -OpenSetupCenter`.
+Thư mục cài mặc định: `%LOCALAPPDATA%\WinOwnerMCP\v1.3.1`. Mở lại trình hướng dẫn Việt/Anh bằng `Open-SetupCenter.cmd` hoặc `Check-WinOwner.cmd -OpenSetupCenter`.
 
 ### Kết nối ChatGPT
 
@@ -69,7 +69,7 @@ Sử dụng đúng OpenAI organization và ChatGPT workspace được cấp phé
 2. **Chọn tổ chức và workspace:** chọn OpenAI organization được phép và đúng **ChatGPT workspace** cần dùng (bao gồm **Workspace Business** nếu bạn dùng gói Business; tài khoản cá nhân giữ nguyên mặc định).
 3. **Tạo tunnel:** bấm **Create**, sau đó sao chép `Tunnel ID` (`tunnel_...`).
 
-Tiếp theo, dán `Tunnel ID` và Runtime API key vào **WinOwner Setup Center** (`Open-SetupCenter.cmd`, tự mở sẵn sau khi cài đặt) rồi bấm **Kết nối và tiếp tục** (nếu muốn chạy qua dòng lệnh có thể dùng `Connect-ChatGPT.cmd` trong `%LOCALAPPDATA%\WinOwnerMCP\v1.3.0`).
+Tiếp theo, dán `Tunnel ID` và Runtime API key vào **WinOwner Setup Center** (`Open-SetupCenter.cmd`, tự mở sẵn sau khi cài đặt) rồi bấm **Kết nối và tiếp tục** (nếu muốn chạy qua dòng lệnh có thể dùng `Connect-ChatGPT.cmd` trong `%LOCALAPPDATA%\WinOwnerMCP\v1.3.1`).
 
 #### Bước 3 · Tạo Plugin trong ChatGPT
 
@@ -125,7 +125,7 @@ WinOwner là MCP gateway mã nguồn mở độc lập. Code, lệnh và tác v�
 | Checkpoint đa tệp | Theo dõi thao tác tệp được hỗ trợ, xem trước xung đột khi khôi phục. Vẫn dùng Git/backup, không coi checkpoint là bản sao lưu duy nhất. |
 | Đọc gọn & con trỏ log | Đọc theo dòng, trả kết quả file gọn và phân trang log tác vụ. |
 
-Giữ nguyên các tính năng chỉnh sửa theo phạm vi, Git, chạy lệnh/test, quan sát và thao tác desktop được cấp phép, chẩn đoán, cập nhật và gỡ cài. [Lịch sử thay đổi](CHANGELOG.md) · [Release notes](https://github.com/losbancos/winowner-mcp/releases/tag/v1.3.0).
+Giữ nguyên các tính năng chỉnh sửa theo phạm vi, Git, chạy lệnh/test, quan sát và thao tác desktop được cấp phép, chẩn đoán, cập nhật và gỡ cài. [Lịch sử thay đổi](CHANGELOG.md) · [Release notes](https://github.com/losbancos/winowner-mcp/releases/tag/v1.3.1).
 
 ## Ví dụ sử dụng
 

@@ -127,6 +127,7 @@ def _detect_existing_tunnel_task(port: int) -> bool:
             text=True,
             timeout=10,
             check=False,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000) if os.name == "nt" else 0,
         )
         return res.returncode == 0
     except Exception:
@@ -284,8 +285,13 @@ def build_setup_center_action_hooks(
     to SecureString and removes immediately from Env:. Never places secrets in CLI argv or errors.
     Raises RuntimeError on non-zero exit so Setup Center returns HTTP 400 (never fake success).
     """
+    def _default_headless_run(*args: Any, **kwargs: Any) -> Any:
+        if os.name == "nt" and "creationflags" not in kwargs:
+            kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+        return subprocess.run(*args, **kwargs)
+
     base_root = Path(root or ROOT).resolve()
-    run_fn = subprocess_runner or subprocess.run
+    run_fn = subprocess_runner or _default_headless_run
     check_task_fn = task_exists_fn or _detect_existing_tunnel_task
     open_fn = urlopen_fn or urllib.request.urlopen
 

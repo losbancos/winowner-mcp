@@ -4,10 +4,10 @@
 
 ## 1. Cài đặt
 
-Mở CMD trên Windows (hoặc tải gói ZIP `v1.3.0` đã kiểm chứng tại [GitHub Releases](https://github.com/losbancos/winowner-mcp/releases)):
+Mở CMD trên Windows (hoặc tải gói ZIP `v1.3.1` đã kiểm chứng tại [GitHub Releases](https://github.com/losbancos/winowner-mcp/releases)):
 
 ```cmd
-powershell -NoP -C "irm https://github.com/losbancos/winowner-mcp/raw/v1.3.0/go.ps1|iex"
+powershell -NoP -C "irm https://github.com/losbancos/winowner-mcp/raw/v1.3.1/go.ps1|iex"
 ```
 
 **THÀNH CÔNG**: bộ cài đã tự kiểm tra dịch vụ, xác thực cục bộ và tự mở giao diện 4 bước **WinOwner Setup Center**. **THẤT BẠI**: xem thông báo lỗi. Không tắt phần mềm bảo mật.
@@ -60,7 +60,7 @@ flowchart LR
 
 ## Xử lý sự cố và ngắt kết nối
 
-Nhấn **Win + R**, mở `%LOCALAPPDATA%\WinOwnerMCP\v1.3.0` rồi dùng `Open-SetupCenter.cmd` để mở giao diện Setup Center (hoặc `Check-WinOwner.cmd` để kiểm tra nhanh).
+Nhấn **Win + R**, mở `%LOCALAPPDATA%\WinOwnerMCP\v1.3.1` rồi dùng `Open-SetupCenter.cmd` để mở giao diện Setup Center (hoặc `Check-WinOwner.cmd` để kiểm tra nhanh).
 
 `Disconnect-ChatGPT.cmd` ngắt tunnel cục bộ; `Uninstall-WinOwner.cmd` dừng và gỡ dịch vụ đã xác minh. Thu hồi quyền bất cứ lúc nào trong Setup Center hoặc `Revoke-OwnerAccess.cmd`. Không tự chuyển Full Control chỉ để sửa lỗi kết nối.
 

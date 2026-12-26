@@ -25,6 +25,9 @@ from typing import Any
 
 import psutil
 
+_WIN_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000) if sys.platform == "win32" else 0
+_WIN_BG_FLAGS = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) | _WIN_NO_WINDOW
+
 HERE = Path(__file__).resolve().parent
 PROJECT_ROOT = HERE.parent
 GATEWAY_DIR = PROJECT_ROOT / "mcp-gateway"
@@ -95,6 +98,7 @@ def kill_process_tree(pid: int) -> dict[str, Any]:
                 capture_output=True,
                 timeout=5,
                 check=False,
+                creationflags=_WIN_NO_WINDOW,
             )
         except Exception:
             pass
@@ -241,10 +245,11 @@ class ExecutionJobManager:
         proc = subprocess.Popen(
             argv,
             cwd=str(resolved_cwd),
+            stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             env=proc_env,
-            creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0),
+            creationflags=_WIN_BG_FLAGS,
         )
         try:
             stdout_bytes, stderr_bytes = proc.communicate(timeout=timeout)
@@ -377,10 +382,11 @@ class ExecutionJobManager:
         proc = subprocess.Popen(
             argv,
             cwd=str(resolved_cwd),
+            stdin=subprocess.DEVNULL,
             stdout=out_fh,
             stderr=err_fh,
             env=proc_env,
-            creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0),
+            creationflags=_WIN_BG_FLAGS,
         )
         with self._lock:
             self._processes[process_id] = {
@@ -606,10 +612,11 @@ class ExecutionJobManager:
             proc = subprocess.Popen(
                 argv,
                 cwd=str(resolved_cwd),
+                stdin=subprocess.DEVNULL,
                 stdout=out_fh,
                 stderr=err_fh,
                 env=proc_env,
-                creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0),
+                creationflags=_WIN_BG_FLAGS,
             )
             with self._lock:
                 self._job_procs[job_id] = proc

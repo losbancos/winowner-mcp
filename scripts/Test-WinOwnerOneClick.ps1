@@ -20,8 +20,8 @@ if (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyCon
 }
 $ok = $false
 try {
-    $zip = Join-Path $root 'dist\winowner-mcp-v1.3.0.zip'
-    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Build-ReleasePackage.ps1') -ProjectRoot $root -Version v1.3.0
+    $zip = Join-Path $root 'dist\winowner-mcp-v1.3.1.zip'
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Build-ReleasePackage.ps1') -ProjectRoot $root -Version v1.3.1
     if ($LASTEXITCODE -ne 0) { throw 'Release builder failed in one-click test' }
     # Use the same .NET ZIP implementation as the release builder:
     # CI Windows PowerShell may lack the Archive auto-import cmdlets.

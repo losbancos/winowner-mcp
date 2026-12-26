@@ -18,7 +18,7 @@ param(
     [string]$ProjectRoot = "",
     [string]$OutputDir = "",
     [string]$AttestationPath = "",
-    [string]$Version = "v1.3.0",
+    [string]$Version = "v1.3.1",
     [switch]$RequireAttestation,
     [switch]$DryRun
 )

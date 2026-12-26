@@ -604,6 +604,7 @@ def _kill_pid_tree_fast(pid: int) -> list[int]:
                 capture_output=True,
                 timeout=5,
                 check=False,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000) if sys.platform == "win32" else 0,
             )
         except Exception:
             pass

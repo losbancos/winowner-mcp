@@ -68,7 +68,7 @@ def test_01_repository_release_and_governance_files_present() -> None:
         assert fpath.stat().st_size > 200, f"Release file unexpectedly small: {fpath}"
 
     changelog = (PROJECT_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    for ver in ("v1.0.0-rc3", "v1.2.0", "v1.2.1", "v1.3.0"):
+    for ver in ("v1.0.0-rc3", "v1.2.0", "v1.2.1", "v1.3.0", "v1.3.1"):
         assert ver in changelog, f"CHANGELOG.md missing version entry {ver}"
 
 
@@ -263,7 +263,7 @@ def test_05_repair_update_rollback_and_uninstall_lifecycle() -> None:
         # 3. Update (normal pass) + Update with -SimulateFailure (automatic rollback verification)
         rel_out = staging_root / "verified_release_bundle"
         rel_out.mkdir(parents=True, exist_ok=True)
-        rel_zip = rel_out / "winowner-mcp-v1.3.0.zip"
+        rel_zip = rel_out / "winowner-mcp-v1.3.1.zip"
         with zipfile.ZipFile(rel_zip, "w", compression=zipfile.ZIP_DEFLATED) as zf:
             for rel_f in (
                 "backend/__init__.py",
