@@ -18,7 +18,7 @@ param(
     [string]$ProjectRoot = "",
     [string]$OutputDir = "",
     [string]$AttestationPath = "",
-    [string]$Version = "v1.2.1",
+    [string]$Version = "v1.3.0",
     [switch]$RequireAttestation,
     [switch]$DryRun
 )
@@ -95,7 +95,7 @@ foreach ($spec in $moduleSpecs) {
             if ($spec.ContainsKey("ApprovedNames") -and $_.Name -notin $spec.ApprovedNames) { return $false }
             if ($spec.ContainsKey("ApprovedNames") -and ($_.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw "Documentation asset must not be a reparse point: $($_.Name)" }
             if ($spec.ContainsKey("ExampleOnly") -and $spec.ExampleOnly) {
-                return ($_.Name -like "*.example.json" -or $_.Name -like "*.example.yaml")
+                return ($_.Name -like "*.example.json" -or $_.Name -like "*.example.yaml" -or $_.Name -eq "ripgrep-manifest.json")
             }
             return $true
         } | ForEach-Object {

@@ -911,7 +911,7 @@ def cmd_rehearse_rollback(args: argparse.Namespace) -> int:
             json={"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}},
         )
         owner_tools_count = len(tl_res.json()["result"]["tools"])
-        assert owner_tools_count == 34, f"Expected 34 tools for owner full control, got {owner_tools_count}"
+        assert owner_tools_count == 39, f"Expected 39 tools for owner full control, got {owner_tools_count}"
 
         # Verify restored grant works on security-control file edit after rollback
         patch_res = client.post(

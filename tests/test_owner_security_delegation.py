@@ -1216,16 +1216,18 @@ def test_tool_catalog_synchronization_contract_and_dispatch():
     for exec_tool in OWNER_EXEC_AND_DESKTOP_TOOLS:
         assert exec_tool not in names_14, f"Exec/desktop tool {exec_tool} must not be in 14 baseline tools"
 
-    # 2. Owner assembly: exactly 34 tools
+    # 2. Owner assembly: exactly 39 tools (34 baseline + 5 v1.3.0 remote coding agent tools)
     tools_34 = assemble_autonomous_tool_catalog(is_owner_full_control=True)
-    assert len(tools_34) == 34
+    assert len(tools_34) == 39
     names_34 = {t["name"] for t in tools_34}
     for fs_tool in OWNER_FILESYSTEM_TOOL_NAMES:
-        assert fs_tool in names_34, f"Filesystem tool {fs_tool} must be in 34 owner tools"
+        assert fs_tool in names_34, f"Filesystem tool {fs_tool} must be in 39 owner tools"
     for exec_tool in OWNER_EXEC_AND_DESKTOP_TOOLS:
-        assert exec_tool in names_34, f"Exec/desktop tool {exec_tool} must be in 34 owner tools"
+        assert exec_tool in names_34, f"Exec/desktop tool {exec_tool} must be in 39 owner tools"
     for task_tool in ("agent_task_pause", "agent_task_resume", "agent_task_cancel", "agent_emergency_stop"):
         assert task_tool in names_34
+    for v130_tool in ("agent_process_start", "agent_process_poll", "agent_process_control", "agent_code_search", "agent_checkpoint"):
+        assert v130_tool in names_34
 
     # 3. Gateway server tools/list integration
     gw = MCPGatewayServer(policy=GatewayPolicy(profile="owner_full_control"))
@@ -1251,7 +1253,7 @@ def test_tool_catalog_synchronization_contract_and_dispatch():
         include_coding_tools=True,
         auth_principal=owner_principal,
     )
-    assert len(res_owner["result"]["tools"]) == 34
+    assert len(res_owner["result"]["tools"]) == 39
 
 
 def test_release_identity_consistency_contract():
@@ -1266,7 +1268,7 @@ def test_release_identity_consistency_contract():
     assert "source_commit" in rel_id
     assert "build_id" in rel_id
     assert "zip_sha256" in rel_id
-    assert rel_id["release_version"].startswith("v1.2.")
+    assert rel_id["release_version"].startswith("v1.3.")
     assert rel_id["source_commit"] not in ("", "HEAD")
 
     # 1. initialize RPC response

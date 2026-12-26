@@ -122,6 +122,12 @@ TOOL_TIER_MAP: dict[str, PermissionTier] = {
     "agent_task_resume": PermissionTier.WRITE,
     "agent_task_cancel": PermissionTier.WRITE,
     "agent_emergency_stop": PermissionTier.WRITE,
+    # v1.3.0 Remote Coding Agent tools
+    "agent_process_start": PermissionTier.EXECUTE,
+    "agent_process_poll": PermissionTier.READ,
+    "agent_process_control": PermissionTier.EXECUTE,
+    "agent_code_search": PermissionTier.READ,
+    "agent_checkpoint": PermissionTier.WRITE,
 }
 
 # Patterns for automatic secret redaction in audit logs & command outputs

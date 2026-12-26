@@ -1,4 +1,4 @@
-# Installation — WinOwner MCP v1.2.1
+# Installation — WinOwner MCP v1.3.0
 
 ## Beginner / one-click local setup (no Git required)
 
