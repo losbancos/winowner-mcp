@@ -1142,12 +1142,59 @@ def create_web_console_app(
         )
     no_auth_active = False
 
-    resolved_secret = (
-        owner_password
-        if (owner_password is not None and owner_password.strip())
-        else (_load_secret_from_env_files() or secrets.token_urlsafe(32))
-    )
-    cookie_signing_key = secrets.token_bytes(32)
+    resolved_secret = owner_password if (owner_password is not None and owner_password.strip()) else None
+    if resolved_secret is None and db_path is not None and str(db_path).strip() and str(db_path).strip() != ":memory:":
+        try:
+            from http_server import resolve_owner_admin_token_path
+
+            adm_path = resolve_owner_admin_token_path(db_path=db_path)
+            if adm_path.is_file():
+                adm_val = adm_path.read_text(encoding="utf-8", errors="replace").strip()
+                if adm_val:
+                    resolved_secret = adm_val
+        except Exception:
+            pass
+    if resolved_secret is None:
+        resolved_secret = _load_secret_from_env_files() or secrets.token_urlsafe(32)
+
+    cookie_key_file: Path | None = None
+    sessions_file: Path | None = None
+    cookie_signing_key: bytes | None = None
+    if db_path is not None and str(db_path).strip() and str(db_path).strip() != ":memory:":
+        try:
+            db_parent = Path(db_path).resolve().parent
+            sess_dir = db_parent if db_parent.name.lower() == "secrets" else (db_parent / "secrets")
+            sess_dir.mkdir(parents=True, exist_ok=True)
+            cookie_key_file = sess_dir / "web_console_cookie.key"
+            sessions_file = sess_dir / "web_console_sessions.json"
+            legacy_nested = db_parent / "secrets"
+            if legacy_nested != sess_dir:
+                legacy_key = legacy_nested / "web_console_cookie.key"
+                legacy_sess = legacy_nested / "web_console_sessions.json"
+                if legacy_key.is_file() and not legacy_key.is_symlink() and not cookie_key_file.is_file():
+                    os.replace(legacy_key, cookie_key_file)
+                if legacy_sess.is_file() and not legacy_sess.is_symlink() and not sessions_file.is_file():
+                    os.replace(legacy_sess, sessions_file)
+                try:
+                    if legacy_nested.is_dir() and not any(legacy_nested.iterdir()):
+                        legacy_nested.rmdir()
+                except OSError:
+                    pass
+            if cookie_key_file.is_file() and not cookie_key_file.is_symlink():
+                raw_hex = cookie_key_file.read_text(encoding="utf-8", errors="replace").strip()
+                if len(raw_hex) == 64:
+                    cookie_signing_key = bytes.fromhex(raw_hex)
+            if cookie_signing_key is None or len(cookie_signing_key) != 32:
+                cookie_signing_key = secrets.token_bytes(32)
+                tmp_key = cookie_key_file.with_suffix(".key.tmp")
+                tmp_key.write_text(cookie_signing_key.hex(), encoding="utf-8")
+                os.replace(tmp_key, cookie_key_file)
+        except Exception:
+            cookie_key_file = None
+            sessions_file = None
+            cookie_signing_key = None
+    if cookie_signing_key is None:
+        cookie_signing_key = secrets.token_bytes(32)
 
     lock = threading.Lock()
     web_sessions: dict[str, WebConsoleAuthSession] = {}
@@ -1178,6 +1225,71 @@ def create_web_console_app(
     def _sign_session_id(web_session_id: str) -> str:
         sig = hmac.new(cookie_signing_key, web_session_id.encode("utf-8"), hashlib.sha256).hexdigest()
         return f"{web_session_id}.{sig}"
+
+    def _load_persisted_web_sessions() -> None:
+        if sessions_file is None or not sessions_file.is_file() or sessions_file.is_symlink():
+            return
+        try:
+            data = json.loads(sessions_file.read_text(encoding="utf-8", errors="replace"))
+        except Exception:
+            return
+        if not isinstance(data, list):
+            return
+        now = time.time()
+        with lock:
+            for item in data:
+                if not isinstance(item, dict):
+                    continue
+                sid = str(item.get("web_session_id") or "").strip()
+                cookie_tok = str(item.get("cookie_token") or "").strip()
+                csrf_tok = str(item.get("csrf_token") or "").strip()
+                revoked = bool(item.get("revoked", False))
+                try:
+                    created_at = float(item.get("created_at", 0.0))
+                    expires_at = float(item.get("expires_at", 0.0))
+                except (TypeError, ValueError):
+                    continue
+                if not sid or not csrf_tok or revoked or expires_at <= now:
+                    continue
+                expected_tok = _sign_session_id(sid)
+                if not hmac.compare_digest(cookie_tok, expected_tok):
+                    continue
+                web_sessions[sid] = WebConsoleAuthSession(
+                    web_session_id=sid,
+                    cookie_token=expected_tok,
+                    csrf_token=csrf_tok,
+                    created_at=created_at,
+                    expires_at=expires_at,
+                    client_ip=str(item.get("client_ip") or "127.0.0.1"),
+                    revoked=False,
+                )
+
+    def _save_persisted_web_sessions() -> None:
+        # Caller MUST hold `lock`.
+        if sessions_file is None:
+            return
+        now = time.time()
+        payload = [
+            {
+                "web_session_id": s.web_session_id,
+                "cookie_token": s.cookie_token,
+                "csrf_token": s.csrf_token,
+                "created_at": s.created_at,
+                "expires_at": s.expires_at,
+                "client_ip": s.client_ip,
+                "revoked": False,
+            }
+            for s in web_sessions.values()
+            if s.is_valid(now=now)
+        ]
+        try:
+            tmp_file = sessions_file.with_suffix(".json.tmp")
+            tmp_file.write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
+            os.replace(tmp_file, sessions_file)
+        except OSError:
+            pass
+
+    _load_persisted_web_sessions()
 
     default_noauth_session = WebConsoleAuthSession(
         web_session_id="local_owner_session",
@@ -1456,6 +1568,7 @@ def create_web_console_app(
                 client_ip=client_ip,
             )
             web_sessions[web_session_id] = ws
+            _save_persisted_web_sessions()
 
         gw.policy.audit.log_event(
             tool_name="console_login",
@@ -1499,6 +1612,7 @@ def create_web_console_app(
         with lock:
             ws.revoked = True
             web_sessions.pop(ws.web_session_id, None)
+            _save_persisted_web_sessions()
 
         gw.policy.audit.log_event(
             tool_name="console_logout",
@@ -1543,6 +1657,7 @@ def create_web_console_app(
                     s.revoked = True
                     web_sessions.pop(sid, None)
                     revoked_count += 1
+            _save_persisted_web_sessions()
         return JSONResponse(status_code=200, content={"revoked_count": revoked_count, "kept_session": ws.web_session_id})
 
     # ------------------------------------------------------------------
@@ -3243,6 +3358,8 @@ def create_web_console_app(
         # Verify existing cookie BEFORE acquiring non-reentrant `lock` (_verify_cookie_token acquires `lock`).
         verified_existing_ws = _verify_cookie_token(existing_cookie) if existing_cookie else None
         with lock:
+            failed_login_attempts.pop(client_ip, None)
+            failed_login_attempts.pop("127.0.0.1", None)
             active_s = {sid: s for sid, s in web_sessions.items() if s.is_valid(now=now)}
             web_sessions.clear()
             web_sessions.update(active_s)
@@ -3253,6 +3370,7 @@ def create_web_console_app(
                 existing_ws = web_sessions[verified_existing_ws.web_session_id]
                 if existing_ws.is_valid(now=now):
                     existing_ws.expires_at = now + session_cookie_ttl_seconds
+                    _save_persisted_web_sessions()
                     return existing_ws, trust_proxy
             if str(client_ip or "").strip().lower() in loopback_hosts and web_sessions:
                 loopback_candidates = [
@@ -3263,6 +3381,7 @@ def create_web_console_app(
                 if loopback_candidates:
                     reused = max(loopback_candidates, key=lambda s: s.created_at)
                     reused.expires_at = now + session_cookie_ttl_seconds
+                    _save_persisted_web_sessions()
                     return reused, trust_proxy
 
             if len(web_sessions) >= max_concurrent_sessions:
@@ -3282,6 +3401,7 @@ def create_web_console_app(
                 client_ip=client_ip,
             )
             web_sessions[web_session_id] = ws
+            _save_persisted_web_sessions()
         return ws, trust_proxy
 
     def _verify_host_and_origin_guard(request: Request) -> JSONResponse | None:

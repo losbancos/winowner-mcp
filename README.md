@@ -1,6 +1,6 @@
 <div align="center">
 
-# WinOwner MCP v1.3.3
+# WinOwner MCP v1.3.4
 
 **Your Windows PC. Full AI agent team. Your control.**
 
@@ -26,10 +26,10 @@ Connect ChatGPT to your own Windows workstation for **full 39-tool remote coding
 On Windows 10/11 x64, open **Command Prompt (CMD)** and run the version-pinned installer:
 
 ```cmd
-powershell -NoP -C "irm https://github.com/losbancos/winowner-mcp/raw/v1.3.3/go.ps1|iex"
+powershell -NoP -C "irm https://github.com/losbancos/winowner-mcp/raw/v1.3.4/go.ps1|iex"
 ```
 
-This command downloads and executes the project's installer. Prefer reviewing `go.ps1` first, or use the [release ZIP and SHA-256 checksum](https://github.com/losbancos/winowner-mcp/releases/tag/v1.3.3), extract it, and double-click `Install-WinOwner.cmd`.
+This command downloads and executes the project's installer. Prefer reviewing `go.ps1` first, or use the [release ZIP and SHA-256 checksum](https://github.com/losbancos/winowner-mcp/releases/tag/v1.3.4), extract it, and double-click `Install-WinOwner.cmd`.
 
 You need an eligible ChatGPT workspace with permission to add custom MCP servers, an authorized OpenAI Platform organization, and an outbound Internet connection. See [requirements](#system-requirements).
 
@@ -40,7 +40,7 @@ You need an eligible ChatGPT workspace with permission to add custom MCP servers
 | **3 · Authorize** | Keep Read-Only, choose Scoped folders, or confirm Owner access once locally — stays active until you revoke it. |
 | **4 · Ready** | Click Refresh in ChatGPT plugin settings, then verify all 39 tools and active permissions. Use Setup Center to manage or revoke access anytime. |
 
-Installed by default in `%LOCALAPPDATA%\WinOwnerMCP\v1.3.3`. Reopen the bilingual wizard with `Open-SetupCenter.cmd` or `Check-WinOwner.cmd -OpenSetupCenter`.
+Installed by default in `%LOCALAPPDATA%\WinOwnerMCP\v1.3.4`. Reopen the bilingual wizard with `Open-SetupCenter.cmd` or `Check-WinOwner.cmd -OpenSetupCenter`.
 
 ### Connect to ChatGPT
 
@@ -70,7 +70,7 @@ Use an approved OpenAI organization and ChatGPT workspace. The four illustrated 
 2. **Select organization and workspace:** choose the authorized OpenAI organization and target **ChatGPT workspace** (including your **ChatGPT Business workspace** if using Business; for personal/single-org setups, keep your default organization and workspace).
 3. **Create the tunnel:** click **Create**, then copy the generated `Tunnel ID` (`tunnel_...`).
 
-Next, paste your `Tunnel ID` and Runtime API key into **WinOwner Setup Center** (`Open-SetupCenter.cmd`, opened automatically after install) and click **Connect and continue** (optional CLI fallback: `Connect-ChatGPT.cmd` in `%LOCALAPPDATA%\WinOwnerMCP\v1.3.3`).
+Next, paste your `Tunnel ID` and Runtime API key into **WinOwner Setup Center** (`Open-SetupCenter.cmd`, opened automatically after install) and click **Connect and continue** (optional CLI fallback: `Connect-ChatGPT.cmd` in `%LOCALAPPDATA%\WinOwnerMCP\v1.3.4`).
 
 #### Step 3 · Create the ChatGPT Plugin
 
@@ -117,7 +117,7 @@ WinOwner is an open-source, self-hosted Windows MCP gateway. Code, builds, comma
 
 ## Key features
 
-**Built for v1.3.3 — full 39-tool remote coding, parallel subagents, zero-popup execution, and uncapped Owner approval**
+**Built for v1.3.4 — full 39-tool remote coding, parallel subagents, zero-popup execution, and uncapped Owner approval**
 
 | Feature | What it delivers |
 |---|---|
@@ -129,7 +129,7 @@ WinOwner is an open-source, self-hosted Windows MCP gateway. Code, builds, comma
 | **Uncapped Owner approval** | One-time Single-Owner Private Tunnel confirmation stays active until you revoke it (`expires_at = 0`, `total_operation_budget = 0`, `exp = 0`). |
 | **Compact reads & log cursors** | Request line ranges, `compact=true` file reads, and paged `after_log_id` task logs to cut token overhead across parallel agent calls. |
 
-Existing workflows include scoped file editing, Git inspection, command/test execution, owner-approved desktop observation and interaction, diagnostics, verified updates, and clean uninstall. [Changelog](CHANGELOG.md) · [Release notes](https://github.com/losbancos/winowner-mcp/releases/tag/v1.3.3).
+Existing workflows include scoped file editing, Git inspection, command/test execution, owner-approved desktop observation and interaction, diagnostics, verified updates, and clean uninstall. [Changelog](CHANGELOG.md) · [Release notes](https://github.com/losbancos/winowner-mcp/releases/tag/v1.3.4).
 
 ## Usage examples
 

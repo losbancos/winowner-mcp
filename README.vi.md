@@ -1,6 +1,6 @@
 <div align="center">
 
-# WinOwner MCP v1.3.3
+# WinOwner MCP v1.3.4
 
 **Máy Windows của bạn. Cả đội AI agent của bạn. Quyền kiểm soát của bạn.**
 
@@ -26,10 +26,10 @@ Kết nối ChatGPT với máy Windows để **lập trình từ xa đủ 39 cô
 Trên Windows 10/11 x64, mở **Command Prompt (CMD)** rồi chạy lệnh cài đặt ghim phiên bản:
 
 ```cmd
-powershell -NoP -C "irm https://github.com/losbancos/winowner-mcp/raw/v1.3.3/go.ps1|iex"
+powershell -NoP -C "irm https://github.com/losbancos/winowner-mcp/raw/v1.3.4/go.ps1|iex"
 ```
 
-Lệnh này tải và thực thi bộ cài của dự án. Nên xem trước `go.ps1`, hoặc tải [ZIP và mã kiểm tra SHA-256](https://github.com/losbancos/winowner-mcp/releases/tag/v1.3.3), giải nén rồi nhấp đúp `Install-WinOwner.cmd`.
+Lệnh này tải và thực thi bộ cài của dự án. Nên xem trước `go.ps1`, hoặc tải [ZIP và mã kiểm tra SHA-256](https://github.com/losbancos/winowner-mcp/releases/tag/v1.3.4), giải nén rồi nhấp đúp `Install-WinOwner.cmd`.
 
 Cần tài khoản/workspace ChatGPT đủ điều kiện thêm custom MCP server, quyền OpenAI Platform phù hợp và Internet. Xem [yêu cầu hệ thống](#yêu-cầu-hệ-thống).
 
@@ -40,7 +40,7 @@ Cần tài khoản/workspace ChatGPT đủ điều kiện thêm custom MCP serve
 | **3 · Cấp quyền** | Giữ Chỉ xem, chọn thư mục Scoped hoặc xác nhận quyền Owner một lần tại máy — duy trì cho tới khi bạn thu hồi. |
 | **4 · Sẵn sàng** | Bấm Refresh trong Plugin settings rồi kiểm tra đủ 39 công cụ và mức quyền thực tế. Quản lý/thu hồi quyền trong Setup Center bất cứ lúc nào. |
 
-Thư mục cài mặc định: `%LOCALAPPDATA%\WinOwnerMCP\v1.3.3`. Mở lại trình hướng dẫn Việt/Anh bằng `Open-SetupCenter.cmd` hoặc `Check-WinOwner.cmd -OpenSetupCenter`.
+Thư mục cài mặc định: `%LOCALAPPDATA%\WinOwnerMCP\v1.3.4`. Mở lại trình hướng dẫn Việt/Anh bằng `Open-SetupCenter.cmd` hoặc `Check-WinOwner.cmd -OpenSetupCenter`.
 
 ### Kết nối ChatGPT
 
@@ -70,7 +70,7 @@ Sử dụng đúng OpenAI organization và ChatGPT workspace được cấp phé
 2. **Chọn tổ chức và workspace:** chọn OpenAI organization được phép và đúng **ChatGPT workspace** cần dùng (bao gồm **Workspace Business** nếu bạn dùng gói Business; tài khoản cá nhân giữ nguyên mặc định).
 3. **Tạo tunnel:** bấm **Create**, sau đó sao chép `Tunnel ID` (`tunnel_...`).
 
-Tiếp theo, dán `Tunnel ID` và Runtime API key vào **WinOwner Setup Center** (`Open-SetupCenter.cmd`, tự mở sẵn sau khi cài đặt) rồi bấm **Kết nối và tiếp tục** (nếu muốn chạy qua dòng lệnh có thể dùng `Connect-ChatGPT.cmd` trong `%LOCALAPPDATA%\WinOwnerMCP\v1.3.3`).
+Tiếp theo, dán `Tunnel ID` và Runtime API key vào **WinOwner Setup Center** (`Open-SetupCenter.cmd`, tự mở sẵn sau khi cài đặt) rồi bấm **Kết nối và tiếp tục** (nếu muốn chạy qua dòng lệnh có thể dùng `Connect-ChatGPT.cmd` trong `%LOCALAPPDATA%\WinOwnerMCP\v1.3.4`).
 
 #### Bước 3 · Tạo Plugin trong ChatGPT
 
@@ -117,7 +117,7 @@ WinOwner là MCP gateway mã nguồn mở độc lập. Code, lệnh và tác v�
 
 ## Tính năng chính
 
-**Mới trong v1.3.3 — lập trình từ xa đủ 39 công cụ, đa subagent song song, chạy ngầm không nháy cửa sổ và cấp quyền không trần**
+**Mới trong v1.3.4 — lập trình từ xa đủ 39 công cụ, đa subagent song song, chạy ngầm không nháy cửa sổ và cấp quyền không trần**
 
 | Tính năng | Công dụng |
 |---|---|
@@ -129,7 +129,7 @@ WinOwner là MCP gateway mã nguồn mở độc lập. Code, lệnh và tác v�
 | **Cấp quyền không trần** | Xác nhận một lần cho đường truyền riêng 1 chủ máy sẽ duy trì tới khi bạn bấm Thu hồi (`expires_at = 0`, `total_operation_budget = 0`, `exp = 0`). |
 | **Đọc gọn & con trỏ log** | Đọc theo dòng, trả kết quả file `compact=true` và phân trang `after_log_id` để tiết kiệm token khi nhiều subagent chạy song song. |
 
-Giữ nguyên các tính năng chỉnh sửa theo phạm vi, Git, chạy lệnh/test, quan sát và thao tác desktop được cấp phép, chẩn đoán, cập nhật và gỡ cài. [Lịch sử thay đổi](CHANGELOG.md) · [Release notes](https://github.com/losbancos/winowner-mcp/releases/tag/v1.3.3).
+Giữ nguyên các tính năng chỉnh sửa theo phạm vi, Git, chạy lệnh/test, quan sát và thao tác desktop được cấp phép, chẩn đoán, cập nhật và gỡ cài. [Lịch sử thay đổi](CHANGELOG.md) · [Release notes](https://github.com/losbancos/winowner-mcp/releases/tag/v1.3.4).
 
 ## Ví dụ sử dụng
 

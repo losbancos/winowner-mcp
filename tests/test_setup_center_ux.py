@@ -1043,12 +1043,14 @@ def test_fluent_four_step_wizard_zero_jargon_and_zero_innerhtml_anywhere():
     try:
         html = env["console_client"].get("/setup").text
 
-        # Fluent Light Design System tokens & layout geometry (Final Minimal UI: 480-520px centered panel, 16px radius)
+        # Fluent Light Design System tokens & layout geometry (2-column split sidebar + 770px right panel)
         for token in (
             "--canvas: #f3f3f3",
             "--surface: #ffffff",
             "--accent: #0067c0",
-            "max-width: 500px",
+            "grid-template-columns: 210px",
+            "max-width: 770px",
+            "max-height: 365px",
             "border-radius: 16px",
             'id="lang-toggle-btn"',
             'id="theme-toggle-btn"',
@@ -1083,6 +1085,8 @@ def test_fluent_four_step_wizard_zero_jargon_and_zero_innerhtml_anywhere():
         ):
             assert token in html, f"Missing expected Fluent wizard marker: {token}"
 
+        assert "grid-template-columns: 210px" in html
+        assert 'id="s2b-roadmap-callout"' not in html
         # Zero decorative emojis anywhere in the minimal wizard HTML/CSS/JS
         decorative_emojis = [c for c in html if ord(c) >= 0x1F300 or (0x2600 <= ord(c) <= 0x27BF)]
         assert not decorative_emojis, f"Decorative emojis found in minimal wizard HTML: {decorative_emojis}"

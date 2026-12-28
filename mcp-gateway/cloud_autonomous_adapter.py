@@ -369,6 +369,11 @@ def create_cloud_autonomous_adapter_app(
                 "agent_task_resume",
                 "agent_task_cancel",
                 "agent_emergency_stop",
+                "agent_process_start",
+                "agent_process_poll",
+                "agent_process_control",
+                "agent_code_search",
+                "agent_checkpoint",
             ])
         is_estop = bool(gw.is_emergency_stop_active()) if hasattr(gw, "is_emergency_stop_active") else False
         persistence = getattr(app.state, "oauth_persistence", None)

@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.3.4 — Setup Center 2-column UX, persistent sessions & multi-version upgrade polish (2026-12-28)
+
+- Redesigned Setup Center into a 2-column split layout (`210px` left 4-step sidebar + `770px` focused right panel with large default inline guide screenshots), cut redundant callout copy, and advanced Step 2 straight to Step 3 immediately when ChatGPT completes plugin creation (`handshake_observed` / `tools_list_observed`).
+- Persisted loopback Setup Center browser sessions across restarts/reboots (`web_console_cookie.key` + `web_console_sessions.json`, 30-day TTL), migrated any nested legacy `secrets/secrets` files cleanly, guarded the fallback login overlay against accidental OpenAI API Key / Tunnel ID paste, and cleared HTTP 429 login lockouts on verified local Windows-user handoff.
+- Fixed multi-version upgrade detection in `go.ps1` (any `WinOwnerMCP\v*` task owned by the current user, with null-safe `Read-Host`), registered `WinOwnerSetupCenter-<ConsolePort>` persistently via Task Scheduler (cleaned up on uninstall in both `Run-WinOwnerMcp.py` and `Uninstall-WinOwner.cmd`), added `Stop-VerifiedSetupCenter` in `Bootstrap-WindowsMcp.ps1`, always redirected Setup Center logs under `pythonw.exe`, auto-recovered stale cross-version handoff `401/403`, enabled `-OpenSetupCenter` on interactive `Install-WinOwner.cmd` double-click, and synced `/health` `exposed_tools` to all 39 Owner tools.
+
 ## v1.3.3 — Remove artificial TTL/budget ceilings from Owner delegations (2026-12-26)
 
 - Replaced the placeholder 10-year / 1-billion-op constants (`PERSISTENT_OWNER_TTL_SECONDS`, `PERSISTENT_OWNER_OPERATION_BUDGET`) with true uncapped semantics: `expires_at = 0.0` (no expiry), `total_operation_budget = 0` (unlimited operations), and `exp = 0` on Single-Owner Private Tunnel tokens.

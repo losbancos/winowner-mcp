@@ -891,63 +891,73 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
       animation: fluentSlide 1.3s ease-in-out infinite;
     }
 
-    /* Centered Minimal Wizard Column (500px panel inside 532px shell) */
+    /* 2-Column Split Wizard (210px Left Sidebar + 770px Right Panel) */
     .wizard-shell {
       width: 100%;
-      max-width: 532px;
-      margin: 0 auto;
-      padding: 10px 16px 8px;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
+      max-width: 1010px;
+      margin: auto;
+      padding: 16px 20px 10px;
+      display: grid;
+      grid-template-columns: 210px minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
     }
 
-    /* 4-Step Progress Bar */
+    /* Left Vertical 4-Step Sidebar */
     .stepper {
       display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      margin-bottom: 10px;
-      padding: 0 4px;
+      flex-direction: column;
+      gap: 8px;
+      margin: 0;
+      padding: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow-card);
+      position: sticky;
+      top: 64px;
     }
     .step-item {
       display: flex;
-      flex-direction: column;
       align-items: center;
-      flex: 1;
+      gap: 10px;
       position: relative;
       background: transparent;
-      border: 0;
-      padding: 0 2px;
+      border: 1.5px solid transparent;
+      border-radius: 11px;
+      padding: 10px 11px;
       cursor: default;
       font-family: var(--font);
-      text-align: center;
+      text-align: left;
+      width: 100%;
+      transition: border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
     }
     .step-item.clickable { cursor: pointer; }
-    .step-item:not(:last-child)::after {
-      content: '';
-      position: absolute;
-      top: 11px;
-      left: calc(50% + 14px);
-      right: calc(-50% + 14px);
-      height: 2px;
-      background: var(--border);
-      z-index: 0;
+    .step-item.clickable:hover { border-color: var(--border); background: var(--surface-hover); }
+    .step-item.done {
+      border-color: var(--success-border);
+      background: var(--success-bg);
     }
-    .step-item.done:not(:last-child)::after { background: var(--success-icon); }
+    .step-item.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: 0 0 0 2px var(--accent-halo);
+    }
+    .step-item.error {
+      border-color: var(--danger-border);
+      background: var(--danger-bg);
+    }
     .step-node {
-      width: 24px;
-      height: 24px;
+      width: 26px;
+      height: 26px;
+      flex-shrink: 0;
       border-radius: 999px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 12px;
-      font-weight: 600;
-      position: relative;
-      z-index: 1;
-      background: var(--surface);
+      font-size: 12.5px;
+      font-weight: 700;
+      background: var(--surface-subtle);
       border: 1.5px solid var(--border-input);
       color: var(--text-muted);
     }
@@ -960,32 +970,52 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
       background: var(--accent-btn);
       border-color: var(--accent-btn);
       color: #ffffff;
-      box-shadow: 0 0 0 3px var(--accent-halo);
     }
     .step-item.error .step-node {
       background: var(--danger-btn);
       border-color: var(--danger-btn);
       color: #ffffff;
     }
+    .step-copy {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
     .step-label {
-      margin-top: 6px;
-      font-size: 12px;
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .step-item:not(.active):not(.done):not(.error) .step-label { color: var(--text-secondary); }
+    .step-item.active .step-label { color: var(--accent); font-weight: 700; }
+    .step-item.done .step-label { color: var(--success-text); }
+    .step-item.error .step-label { color: var(--danger-text); }
+    .step-meta {
+      margin-top: 2px;
+      font-size: 11.5px;
       font-weight: 500;
       color: var(--text-muted);
       line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .step-item.active .step-label { color: var(--accent); font-weight: 600; }
-    .step-item.done .step-label { color: var(--text-primary); }
-    .step-item.error .step-label { color: var(--danger-text); font-weight: 600; }
+    .step-item.active .step-meta { color: var(--accent-hover); font-weight: 600; }
+    .step-item.done .step-meta { color: var(--success-text); opacity: 0.9; }
 
-    /* Single Centered Panel (500px, 16px radius, generous whitespace) */
+    /* Single Focused Right Panel (770px, 16px radius) */
     .wizard-card {
       width: 100%;
-      max-width: 500px;
+      max-width: 770px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 18px 22px;
+      padding: 20px 24px;
       box-shadow: var(--shadow-card);
     }
     .card-header { margin-bottom: 10px; }
@@ -1482,9 +1512,9 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
     /* Minimal Footer (Version, Language, Theme) */
     footer.wizard-footer {
       width: 100%;
-      max-width: 500px;
+      max-width: 1010px;
       margin: 0 auto;
-      padding: 6px 16px 10px;
+      padding: 6px 20px 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -1516,8 +1546,9 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
     .lang-seg { opacity: 0.55; }
     .lang-seg.active { opacity: 1; color: var(--text-primary); }
 
-    /* Inline Contextual Visual Guide (Flat, 100% width, Click-to-Zoom) */
-    .inline-guide { margin: 0 0 9px; }
+    /* Inline Contextual Visual Guide (Flat, 100% width, Large Above-the-Fold, Click-to-Zoom) */
+    .inline-guide { margin: 0 0 12px; }
+    #s2b-plugin-lead, #s2b-visual-guide .inline-guide-bar { display: none; }
     .inline-guide-bar {
       display: flex;
       align-items: center;
@@ -1586,12 +1617,16 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
     .inline-guide-figure img {
       display: block;
       width: 100%;
+      height: auto;
+      max-height: 365px;
       object-fit: contain;
       background: #12101c;
     }
-    #s2a-guide-img { height: 182px; }
-    #s2b-guide-img { height: 186px; }
-    #s3-guide-img { height: 180px; }
+    #s2a-guide-img, #s3-guide-img { max-height: 325px; }
+    @media (max-height: 780px) {
+      .inline-guide-figure img { max-height: 295px; }
+      #s2a-guide-img, #s3-guide-img { max-height: 265px; }
+    }
     #step-view-3 .card-header { margin-bottom: 8px; }
     #step-view-3 .copy-strip { padding: 6px 10px; margin-bottom: 8px; }
     #step-view-3 .callout { padding: 7px 11px; margin-bottom: 8px; font-size: 13px; }
@@ -1844,6 +1879,14 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
     }
     .login-box h2 { margin: 0 0 8px; font-size: 18px; font-weight: 600; color: var(--text-primary); }
 
+    @media (max-width: 780px) {
+      .wizard-shell { grid-template-columns: 1fr; gap: 12px; }
+      .stepper {
+        position: static;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
     @media (max-width: 540px) {
       .wizard-card { padding: 18px 18px; }
       .cred-grid, .mode-inline { grid-template-columns: 1fr; }
@@ -1856,15 +1899,20 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
   <div id="login-overlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="login-title">
     <div class="login-box">
       <h2 id="login-title">WinOwner Setup Center — Đăng nhập chủ máy</h2>
-      <p id="login-desc" style="font-size:13px; color:var(--text-secondary); margin:0 0 14px;">
-        Mở bằng <strong>Open-SetupCenter.cmd</strong> để tự động đăng nhập mà không cần nhập khóa thủ công.
+      <p id="login-desc" style="font-size:13.5px; color:var(--text-secondary); margin:0 0 12px; line-height:1.5;">
+        Phiên trình duyệt chưa đăng nhập. Hãy nhấp đúp tệp <strong>Open-SetupCenter.cmd</strong> trên máy tính để tự động mở và đăng nhập ngay (không dán API Key của OpenAI vào đây).
       </p>
-      <div class="field-group">
-        <label class="field-label" for="owner-password" id="login-label">Khóa quản trị cục bộ</label>
-        <input type="password" id="owner-password" placeholder="Nhập khóa quản trị" autocomplete="current-password" />
-      </div>
       <div id="login-error" role="alert" style="color: var(--danger-text); font-size: 12.5px; margin-bottom: 10px;"></div>
-      <button type="button" class="btn btn-primary btn-full" id="login-btn">Đăng nhập</button>
+      <details class="fluent-details" style="margin-bottom:0;">
+        <summary id="login-manual-summary">Đăng nhập thủ công bằng khóa quản trị cục bộ (nâng cao)</summary>
+        <div style="margin-top:10px;">
+          <div class="field-group">
+            <label class="field-label" for="owner-password" id="login-label">Khóa quản trị cục bộ</label>
+            <input type="password" id="owner-password" placeholder="Chỉ dùng khóa owner_admin cục bộ" autocomplete="current-password" />
+          </div>
+          <button type="button" class="btn btn-primary btn-full" id="login-btn">Đăng nhập</button>
+        </div>
+      </details>
     </div>
   </div>
 
@@ -1909,7 +1957,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
       <section id="step-view-1" class="hidden">
         <div class="card-header">
           <h1 class="step-title" id="s1-title">Chuẩn bị máy tính của bạn</h1>
-          <p class="step-subtitle" id="s1-subtitle">WinOwner đang kiểm tra nhanh các thành phần cần thiết trên máy.</p>
+          <p class="step-subtitle" id="s1-subtitle">Kiểm tra nhanh dịch vụ trên máy.</p>
         </div>
 
         <div id="s1-alert" class="hidden" role="alert"></div>
@@ -1950,7 +1998,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
       <section id="step-view-2" class="hidden" data-s2-stage="tunnel_not_running">
         <div class="card-header">
           <h1 class="step-title" id="s2-title">Kết nối máy tính với ChatGPT</h1>
-          <p class="step-subtitle" id="s2-subtitle">Nhập mã kết nối riêng để ChatGPT truy cập máy tính này an toàn.</p>
+          <p class="step-subtitle" id="s2-subtitle">Lấy 2 mã theo ảnh dưới rồi bấm Kết nối.</p>
         </div>
 
         <!-- Sub-phase 2A: Minimal Credential Form (No nested cards, no chip wall) -->
@@ -2086,8 +2134,8 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
         <!-- Sub-phase 2B: Tunnel Ready — Single Progressive Action -->
         <div id="s2-verify-pane" class="hidden">
           <div class="status-header-row">
-            <span class="pill green"><span class="dot"></span><span id="s2b-badge">Đường truyền sẵn sàng</span></span>
-            <button type="button" class="btn btn-link btn-sm" id="btn-change-tunnel">Đổi mã kết nối</button>
+            <span class="pill green"><span class="dot"></span><span id="s2b-badge">Đường truyền đã mở</span></span>
+            <button type="button" class="btn btn-link btn-sm" id="btn-change-tunnel">Đổi mã</button>
           </div>
 
           <div class="copy-strip" id="s2b-tid-bar">
@@ -2129,7 +2177,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
                 <div class="callout-title" id="s2b-plugin-ok-text">Đã kết nối ứng dụng trên ChatGPT</div>
               </div>
             </div>
-            <p class="step2b-lead" id="s2b-prompt-lead">Mở đoạn chat mới trên ChatGPT, gõ @ chọn plugin WinOwner vừa tạo rồi gửi câu lệnh chỉ đọc bên dưới — trang này sẽ tự chuyển bước.</p>
+            <p class="step2b-lead" id="s2b-prompt-lead">Mở chat mới, gõ @ chọn WinOwner và gửi câu dưới:</p>
             <div class="prompt-row">
               <span class="prompt-text" id="s2b-test-prompt">Dùng WinOwner liệt kê danh sách workspace và tác vụ hiện có (chỉ đọc)</span>
               <button type="button" class="btn btn-sm" id="btn-copy-verify-prompt">Sao chép</button>
@@ -2156,7 +2204,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
       <section id="step-view-3" class="hidden">
         <div class="card-header">
           <h1 class="step-title" id="s3-title">Cho phép ChatGPT sử dụng máy tính</h1>
-          <p class="step-subtitle" id="s3-subtitle">Kiểm tra phạm vi trước khi xác nhận. Bạn có thể thu hồi bất cứ lúc nào.</p>
+          <p class="step-subtitle" id="s3-subtitle">Cấp quyền một lần, thu hồi bất cứ lúc nào.</p>
         </div>
 
         <div id="s3-error-alert" class="callout danger hidden" role="alert">
@@ -2185,13 +2233,13 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
             </span>
             <div class="callout-body">
-              <div class="callout-title" id="s3-info-title">Xác nhận cấp quyền chủ máy cho đường truyền riêng</div>
-              <p class="callout-desc" id="s3-info-desc">Chỉ dùng cho tunnel cá nhân của riêng bạn (không chia sẻ người khác). Quyền cấp một lần sẽ duy trì cho tới khi bạn bấm Thu hồi.</p>
+              <div class="callout-title" id="s3-info-title">Mở toàn quyền 39 công cụ cho máy này</div>
+              <p class="callout-desc" id="s3-info-desc">Chỉ bật trên tunnel cá nhân của riêng bạn.</p>
             </div>
           </div>
           <div class="inline-guide" id="s3-visual-guide" data-guide-key="auth">
             <div class="inline-guide-bar">
-              <span class="inline-guide-label" id="s3-guide-lbl">Tùy chọn: Bật Allow all trong ChatGPT để ít bị hỏi lại</span>
+              <span class="inline-guide-label" id="s3-guide-lbl">Tùy chọn: Bật Allow all trên ChatGPT</span>
             </div>
             <button type="button" class="inline-guide-figure" id="s3-guide-btn" aria-label="Phóng to ảnh hướng dẫn">
               <img id="s3-guide-img" src="/setup/assets/guide-04-vi.png" alt="Hướng dẫn tùy chọn quyền trong ChatGPT" />
@@ -2234,7 +2282,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
           </div>
         </div>
 
-        <p class="s4-owner-hint hidden" id="s4-owner-hint">Đã bật đủ 34 công cụ chủ máy. Nếu ChatGPT chưa thấy công cụ mới, hãy mở Plugin settings → Refresh hoặc tạo đoạn chat mới.</p>
+        <p class="s4-owner-hint hidden" id="s4-owner-hint">Đã mở đủ 39 công cụ. Bấm Refresh plugin nếu chưa thấy.</p>
 
         <a href="https://chatgpt.com" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-full" id="btn-open-chatgpt">Mở ChatGPT</a>
 
@@ -2448,6 +2496,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
     let logViewScope = 'session'; // 'session' | 'all'
     let forceStep2Form = false;
     let step1AutoAdvanced = false;
+    let viewOnlyChosen = false;
     let autoStartSavedTunnelAttempted = false;
     let resumingSavedTunnel = false;
     let resumeErrorDetail = '';
@@ -2513,7 +2562,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
         steps: ['Cài đặt', 'Kết nối', 'Cấp quyền', 'Hoàn tất'],
         loadingText: 'Đang kiểm tra trạng thái máy tính...',
         s1Title: 'Chuẩn bị máy tính của bạn',
-        s1Subtitle: 'WinOwner đang kiểm tra nhanh các thành phần cần thiết trên máy.',
+        s1Subtitle: 'Kiểm tra nhanh dịch vụ trên máy.',
         s1Chk1: 'Thành phần chạy cục bộ',
         s1Chk2: 'Dịch vụ nền WinOwner',
         s1Chk3: 'Cấu hình bảo mật cục bộ',
@@ -2528,8 +2577,15 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
         s1BtnRepairing: 'Đang sửa chữa...',
         viewErrDetails: 'Xem chi tiết lỗi',
         s2Title: 'Kết nối máy tính với ChatGPT',
-        s2Subtitle: 'Nhập mã kết nối riêng để ChatGPT truy cập máy tính này an toàn.',
-        s2SubtitleReady: 'Đường truyền đã sẵn sàng. Hoàn tất bước cuối cùng trên ChatGPT.',
+        s2Subtitle: 'Lấy 2 mã theo ảnh dưới rồi bấm Kết nối.',
+        s2SubtitleReady: 'Sao chép Tunnel ID và gắn trên ChatGPT theo ảnh.',
+        s2SubtitlePrompt: 'Gõ @ chọn WinOwner trên ChatGPT và gửi câu thử.',
+        stepMetaDone: 'Xong',
+        stepMetaActive: 'Đang mở',
+        stepMetaS2Keys: 'Điền 2 mã',
+        stepMetaS2Plugin: 'Gắn ChatGPT',
+        stepMetaS2Prompt: 'Gửi câu thử',
+        stepMetaUpcoming: ['Chuẩn bị', 'Gắn ChatGPT', '39 công cụ', 'Sẵn sàng'],
         s2Connecting: 'Kết nối đang được thiết lập...',
         s2StoppedTitle: 'Đường truyền đã lưu nhưng hiện đang dừng.',
         s2StoppedDesc: 'Nhập lại API Key bên dưới để khởi động lại đường truyền.',
@@ -2555,16 +2611,16 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
         guideDoneLbl: 'Đã nhập đủ Tunnel ID và API Key',
         guideExpandBtn: 'Xem lại ảnh',
         s2bGuideLbl: 'Vị trí nút trên trang ChatGPT Plugins',
-        s3GuideLbl: 'Tùy chọn: Bật Allow all trong ChatGPT để ít bị hỏi lại',
+        s3GuideLbl: 'Tùy chọn: Bật Allow all trên ChatGPT',
         btnCancelChange: 'Quay lại',
-        s2bBadge: 'Đường truyền sẵn sàng',
-        btnChangeTunnel: 'Đổi mã kết nối',
+        s2bBadge: 'Đường truyền đã mở',
+        btnChangeTunnel: 'Đổi mã',
         s2bTidLbl: 'Tunnel ID',
         s2bPluginLead: 'Mở ChatGPT và gắn ứng dụng WinOwner bằng Tunnel ID ở trên (hoặc làm mới nếu đã tạo trước đó).',
         s2bOpenChatGpt: 'Mở trang kết nối ChatGPT',
         s2bPluginGuide: 'Xem hướng dẫn có ảnh minh họa',
         s2bPluginOk: 'Đã kết nối ứng dụng trên ChatGPT',
-        s2bPromptLead: 'Mở đoạn chat mới trên ChatGPT, gõ @ chọn plugin WinOwner vừa tạo rồi gửi câu lệnh chỉ đọc bên dưới — trang này sẽ tự chuyển bước.',
+        s2bPromptLead: 'Mở chat mới, gõ @ chọn WinOwner và gửi câu dưới:',
         s2bTestPrompt: 'Dùng WinOwner liệt kê danh sách workspace và tác vụ hiện có (chỉ đọc)',
         s2bOpenPrompt: 'Mở ChatGPT và gửi câu lệnh thử',
         s2rBadge: 'Đường truyền đang tạm dừng',
@@ -2572,23 +2628,23 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
         s2rBtnStart: 'Khởi động lại đường truyền',
         s2rBtnStarting: 'Đang khởi động lại đường truyền...',
         s2rErrTitle: 'Không thể tự khởi động lại đường truyền.',
-        s2bWaitPlugin: 'Đang tự động theo dõi kết nối từ ChatGPT',
-        s2bWaitTool: 'Tự động chuyển bước ngay khi ChatGPT phản hồi',
+        s2bWaitPlugin: 'Tự sang Bước 3 khi kết nối',
+        s2bWaitTool: 'Tự sang Bước 3 khi phản hồi',
         s2bConnected: 'Đã xác minh kết nối · Đang chuyển bước...',
         btnVerifyConn: 'Kiểm tra ngay',
         btnVerifyingConn: 'Đang kiểm tra...',
         s2bCheckWaitPlugin: 'Chưa thấy ChatGPT gọi tới đường truyền. Kiểm tra lại Tunnel ID trong ChatGPT Plugins (hoặc bấm Manage) rồi thử lại.',
         s2bCheckWaitTool: 'Đã thấy plugin trên ChatGPT, nhưng chưa nhận được câu lệnh đọc. Mở đoạn chat mới, gõ @ chọn plugin vừa tạo rồi gửi câu lệnh mẫu ở trên.',
-        s4OwnerHint: 'Đã bật đủ 39 công cụ chủ máy. Nếu ChatGPT chưa thấy công cụ mới, hãy mở Plugin settings → Refresh hoặc tạo đoạn chat mới.',
+        s4OwnerHint: 'Đã mở đủ 39 công cụ. Bấm Refresh plugin nếu chưa thấy.',
         guidePrev: 'Trước',
         guideNext: 'Tiếp theo',
         guideDone: 'Đóng hướng dẫn',
         s3Title: 'Cho phép ChatGPT sử dụng máy tính',
-        s3Subtitle: 'Kiểm tra phạm vi trước khi xác nhận. Bạn có thể thu hồi bất cứ lúc nào.',
+        s3Subtitle: 'Cấp quyền một lần, thu hồi bất cứ lúc nào.',
         confirmOwnerBtn: 'Xác nhận cấp quyền chủ máy',
         denyBtn: 'Từ chối',
-        s3PrivTitle: 'Xác nhận cấp quyền chủ máy cho đường truyền riêng',
-        s3PrivDesc: 'Chỉ dùng cho tunnel cá nhân của riêng bạn (không chia sẻ người khác). Quyền cấp một lần sẽ duy trì cho tới khi bạn bấm Thu hồi.',
+        s3PrivTitle: 'Mở toàn quyền 39 công cụ cho máy này',
+        s3PrivDesc: 'Chỉ bật trên tunnel cá nhân của riêng bạn.',
         s3PrivBtn: 'Xác nhận cấp quyền chủ máy',
         s3PrivWorking: 'Đang cấp quyền chủ máy...',
         s3BtnScoped: 'Cấp theo thư mục (Scoped)',
@@ -2607,7 +2663,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
         consentExpiryTpl: 'Tự động hết hạn sau {dur}. Bạn có thể thu hồi bất cứ lúc nào.',
         consentNoExpiry: 'Duy trì cho tới khi bạn bấm Thu hồi.',
         s4Title: 'Máy tính của bạn đã kết nối!',
-        s4Subtitle: 'Kết nối đã sẵn sàng. Bạn có thể mở ChatGPT và sử dụng ngay.',
+        s4Subtitle: 'Mở ChatGPT và sử dụng ngay.',
         s4LblConn: 'Trạng thái:',
         s4ValConn: 'Đã kết nối',
         s4LblPerm: 'Quyền:',
@@ -2672,6 +2728,9 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
         advUninstallBtn: 'Gỡ cài đặt',
         advUninstallConfirm: 'Xác nhận gỡ cài đặt',
         loginTitle: 'Trung tâm Thiết lập WinOwner — Đăng nhập chủ máy',
+        loginManualSummary: 'Đăng nhập thủ công bằng khóa quản trị cục bộ (nâng cao)',
+        loginWrongKeyType: 'Đây không phải ô điền OpenAI API Key hay Tunnel ID. Hãy mở tệp Open-SetupCenter.cmd trên máy để tự động đăng nhập.',
+        loginRateLimited: 'Bạn đã nhập sai quá nhiều lần. Hãy mở tệp Open-SetupCenter.cmd trên máy tính để vào thẳng ngay lập tức.',
         loginLabel: 'Khóa quản trị cục bộ',
         loginBtn: 'Đăng nhập',
         minutesUnit: 'phút',
@@ -2683,7 +2742,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
         steps: ['Setup', 'Connect', 'Authorize', 'Done'],
         loadingText: 'Checking computer status...',
         s1Title: 'Preparing your computer',
-        s1Subtitle: 'WinOwner is checking the components required on your computer.',
+        s1Subtitle: 'Quick check of local components.',
         s1Chk1: 'Local runtime components',
         s1Chk2: 'WinOwner background service',
         s1Chk3: 'Local security configuration',
@@ -2698,8 +2757,15 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
         s1BtnRepairing: 'Repairing...',
         viewErrDetails: 'View error details',
         s2Title: 'Connect your computer to ChatGPT',
-        s2Subtitle: 'Enter your private connection credentials so ChatGPT can reach this PC safely.',
-        s2SubtitleReady: 'Your tunnel is ready. Finish the last step in ChatGPT.',
+        s2Subtitle: 'Copy both keys as shown below, then click Connect.',
+        s2SubtitleReady: 'Copy Tunnel ID and attach it in ChatGPT as shown.',
+        s2SubtitlePrompt: 'Type @ to pick WinOwner in ChatGPT and send the prompt.',
+        stepMetaDone: 'Done',
+        stepMetaActive: 'Current',
+        stepMetaS2Keys: 'Enter 2 keys',
+        stepMetaS2Plugin: 'Add plugin',
+        stepMetaS2Prompt: 'Test prompt',
+        stepMetaUpcoming: ['Prepare', 'Add plugin', '39 tools', 'Ready'],
         s2Connecting: 'Setting up connection...',
         s2StoppedTitle: 'Saved connection is currently stopped.',
         s2StoppedDesc: 'Re-enter your API Key below to start the private connection again.',
@@ -2725,16 +2791,16 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
         guideDoneLbl: 'Tunnel ID and API Key filled',
         guideExpandBtn: 'Show guide',
         s2bGuideLbl: 'Where to click in ChatGPT Plugins',
-        s3GuideLbl: 'Optional: Enable Allow all in ChatGPT for fewer prompts',
+        s3GuideLbl: 'Optional: Enable Allow all in ChatGPT',
         btnCancelChange: 'Back',
-        s2bBadge: 'Connection ready',
-        btnChangeTunnel: 'Change connection',
+        s2bBadge: 'Tunnel active',
+        btnChangeTunnel: 'Change keys',
         s2bTidLbl: 'Tunnel ID',
         s2bPluginLead: 'Open ChatGPT and attach the WinOwner app using the Tunnel ID above (or refresh your existing one).',
         s2bOpenChatGpt: 'Open ChatGPT Plugins',
         s2bPluginGuide: 'View illustrated step-by-step guide',
         s2bPluginOk: 'App connected in ChatGPT',
-        s2bPromptLead: 'Open a new chat in ChatGPT, type @ to pick your WinOwner plugin, and send the read-only prompt below — this page advances automatically.',
+        s2bPromptLead: 'Open a new chat, type @ to pick WinOwner, and send:',
         s2bTestPrompt: 'Use WinOwner to list my approved workspaces and current tasks (read-only)',
         s2bOpenPrompt: 'Open ChatGPT & send test prompt',
         s2rBadge: 'Saved connection paused',
@@ -2742,23 +2808,23 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
         s2rBtnStart: 'Restart connection',
         s2rBtnStarting: 'Restarting connection...',
         s2rErrTitle: 'Could not restart the saved connection.',
-        s2bWaitPlugin: 'Automatically watching for ChatGPT connection',
-        s2bWaitTool: 'Automatically advancing as soon as ChatGPT responds',
+        s2bWaitPlugin: 'Auto-advances to Step 3',
+        s2bWaitTool: 'Auto-advances on reply',
         s2bConnected: 'Connection verified · Advancing...',
         btnVerifyConn: 'Check now',
         btnVerifyingConn: 'Checking...',
         s2bCheckWaitPlugin: 'No ChatGPT connection seen yet. Check your Tunnel ID in ChatGPT Plugins (or click Manage) and try again.',
         s2bCheckWaitTool: 'Plugin detected in ChatGPT, waiting for your first read prompt. Open a new chat, type @ to pick your plugin, and send the sample prompt above.',
-        s4OwnerHint: 'All 39 owner tools are active. If ChatGPT still shows fewer tools, open Plugin settings → Refresh or start a new chat.',
+        s4OwnerHint: 'All 39 tools active. Refresh plugin in ChatGPT if needed.',
         guidePrev: 'Back',
         guideNext: 'Next',
         guideDone: 'Done',
         s3Title: 'Allow ChatGPT to use your computer',
-        s3Subtitle: 'Review the scope before confirming. You can revoke access anytime.',
+        s3Subtitle: 'Approve once, revoke anytime.',
         confirmOwnerBtn: 'Confirm Owner Access',
         denyBtn: 'Deny',
-        s3PrivTitle: 'Approve owner access for your private tunnel',
-        s3PrivDesc: 'Use only on your personal tunnel (never shared with others). Once approved, access stays active until you revoke it.',
+        s3PrivTitle: 'Unlock all 39 tools on this PC',
+        s3PrivDesc: 'Use only on your personal tunnel.',
         s3PrivBtn: 'Confirm Owner Access',
         s3PrivWorking: 'Authorizing owner access...',
         s3BtnScoped: 'Approve folders only (Scoped)',
@@ -2777,7 +2843,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
         consentExpiryTpl: 'Expires automatically in {dur}. You can revoke anytime.',
         consentNoExpiry: 'Stays active until you revoke it.',
         s4Title: 'Your computer is connected!',
-        s4Subtitle: 'Your connection is ready. Open ChatGPT to start working right away.',
+        s4Subtitle: 'Open ChatGPT and start right away.',
         s4LblConn: 'Status:',
         s4ValConn: 'Connected',
         s4LblPerm: 'Access:',
@@ -2842,6 +2908,9 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
         advUninstallBtn: 'Uninstall',
         advUninstallConfirm: 'Confirm Uninstall',
         loginTitle: 'WinOwner Setup Center — Local Owner Sign-In',
+        loginManualSummary: 'Manual sign-in with local admin key (advanced)',
+        loginWrongKeyType: 'Do not paste your OpenAI API Key or Tunnel ID here. Run Open-SetupCenter.cmd on your PC to sign in automatically.',
+        loginRateLimited: 'Too many failed attempts. Run Open-SetupCenter.cmd on your PC to sign in immediately.',
         loginLabel: 'Owner Console Secret / Admin Key',
         loginBtn: 'Sign In',
         minutesUnit: 'minutes',
@@ -3206,6 +3275,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
       setText('btn-adv-uninstall-cancel', T('btnCancel'));
 
       setText('login-title', T('loginTitle'));
+      setText('login-manual-summary', T('loginManualSummary'));
       setText('login-label', T('loginLabel'));
       setText('login-btn', T('loginBtn'));
 
@@ -3223,17 +3293,27 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
       return st.ui_state || 'setup_connect';
     }
 
+    function isChatGptLinked(st) {
+      if (!st) return false;
+      const cg = st.chatgpt_connection || {};
+      const tunnelOk = Boolean(st.tunnel_details && st.tunnel_details.connected);
+      return Boolean(
+        cg.verified_read_tool_call ||
+        (tunnelOk && (cg.handshake_observed || cg.tools_list_observed))
+      );
+    }
+
     function determineTargetStep(st) {
       if (!st) return 1;
       const localOk = st.status_table && st.status_table.local_service === 'Ready';
       if (!localOk) return 1;
-      const cgVerified = Boolean(st.chatgpt_connection && st.chatgpt_connection.verified_read_tool_call);
-      if (!cgVerified) return 2;
+      if (!isChatGptLinked(st)) return 2;
       const pending = (st.pending_challenges || []).length;
       const ownerVerified = Boolean(st.owner_identity && st.owner_identity.verified);
       const effReady = Boolean(st.effective_permissions && st.effective_permissions.owner_control_ready);
       const cg = st.chatgpt_connection || {};
       const isViewOnlyReady = Boolean(
+        viewOnlyChosen &&
         st.ui_state === 'ready_read_only' &&
         pending === 0 &&
         (!cg.supports_verifiable_owner_identity || cg.last_auth_mode === 'shared_tunnel_bearer')
@@ -3247,8 +3327,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
       if (!st) return 1;
       const localOk = st.status_table && st.status_table.local_service === 'Ready';
       if (!localOk) return 1;
-      const cgVerified = Boolean(st.chatgpt_connection && st.chatgpt_connection.verified_read_tool_call);
-      if (!cgVerified) return 2;
+      if (!isChatGptLinked(st)) return 2;
       return 4;
     }
 
@@ -3257,10 +3336,10 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
       nav.textContent = '';
       const labels = T('steps');
       const localOk = Boolean(st && st.status_table && st.status_table.local_service === 'Ready');
-      const cgOk = Boolean(st && st.chatgpt_connection && st.chatgpt_connection.verified_read_tool_call);
+      const cgOk = isChatGptLinked(st);
       const ownerOk = Boolean(st && st.owner_identity && st.owner_identity.verified);
       const ctrlOk = Boolean(st && st.effective_permissions && st.effective_permissions.owner_control_ready);
-      const readyComplete = Boolean(ctrlOk || (cgOk && activeStep === 4 && st && st.ui_state === 'ready_read_only'));
+      const readyComplete = Boolean(ctrlOk || (cgOk && activeStep === 4 && (viewOnlyChosen || (st && st.ui_state === 'ready_read_only'))));
       const completed = [localOk, cgOk, ownerOk || readyComplete, readyComplete];
       const maxStep = maxAllowedStep(st);
 
@@ -3286,16 +3365,37 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
           node.textContent = String(i);
         }
 
+        const copyWrap = document.createElement('span');
+        copyWrap.className = 'step-copy';
         const lbl = document.createElement('span');
         lbl.className = 'step-label';
-        lbl.textContent = labels[i - 1];
+        lbl.textContent = i + '. ' + labels[i - 1];
+        const meta = document.createElement('span');
+        meta.className = 'step-meta';
+        if (isDone || (i === 4 && readyComplete)) {
+          meta.textContent = T('stepMetaDone');
+        } else if (isActive) {
+          if (i === 2) {
+            const tConn = Boolean(st && st.tunnel_details && st.tunnel_details.connected);
+            const cgRef = (st && st.chatgpt_connection) || {};
+            const hsOk = Boolean(cgRef.handshake_observed || cgRef.tools_list_observed || cgRef.verified_read_tool_call);
+            meta.textContent = !tConn ? T('stepMetaS2Keys') : (!hsOk ? T('stepMetaS2Plugin') : T('stepMetaS2Prompt'));
+          } else {
+            meta.textContent = T('stepMetaActive');
+          }
+        } else {
+          const upcoming = T('stepMetaUpcoming');
+          meta.textContent = Array.isArray(upcoming) ? (upcoming[i - 1] || '') : '';
+        }
+        copyWrap.appendChild(lbl);
+        copyWrap.appendChild(meta);
 
         btn.appendChild(node);
-        btn.appendChild(lbl);
+        btn.appendChild(copyWrap);
         if (canClick) {
           btn.addEventListener('click', () => {
             manualStepView = i;
-            if (i === 2) forceStep2Form = !(st.tunnel_details && st.tunnel_details.connected);
+            if (i === 2) forceStep2Form = !(st.tunnel_details && st.tunnel_details.connected) || isChatGptLinked(st);
             renderState(latestState);
           });
         }
@@ -3465,7 +3565,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
       showEl('s2-resume-pane', showResume);
       showEl('s2-form-pane', showForm);
       showEl('s2-verify-pane', showVerify);
-      setText('s2-subtitle', showVerify ? T('s2SubtitleReady') : T('s2Subtitle'));
+      setText('s2-subtitle', showVerify ? (handshakeOk ? T('s2SubtitlePrompt') : T('s2SubtitleReady')) : T('s2Subtitle'));
 
       if (showResume) {
         showEl('s2r-tid-bar', Boolean(tunnelId));
@@ -3634,7 +3734,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
         const tid = String(td.tunnel_id || '').trim();
         const hasTid = /^tunnel_[a-z0-9_-]{8,}$/i.test(tid);
 
-        showEl('s3-saved-tid-bar', hasTid);
+        showEl('s3-saved-tid-bar', false);
         setText('s3-tunnel-id-val', tid || '—');
         showEl('s3-visual-guide', true);
 
@@ -3737,14 +3837,14 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
       if (!st) return;
       const localOk = Boolean(st.status_table && st.status_table.local_service === 'Ready');
       const tunnelConnected = Boolean(st.tunnel_details && st.tunnel_details.connected);
-      const cgVerified = Boolean(st.chatgpt_connection && st.chatgpt_connection.verified_read_tool_call);
+      const cgLinked = isChatGptLinked(st);
       const ownerVerified = Boolean(st.owner_identity && st.owner_identity.verified);
       const supportsId = Boolean(st.chatgpt_connection && st.chatgpt_connection.supports_verifiable_owner_identity);
       const isOauthTunnel = Boolean(st.tunnel_details && String(st.tunnel_details.auth_mode || '').toLowerCase() === 'oauth');
 
       if (activeStep === 1 && !localOk) {
         if (!document.hidden) pollTimer = setTimeout(() => refreshSetupState({ silent: true }), 3000);
-      } else if (activeStep === 2 && tunnelConnected && !cgVerified && !forceStep2Form) {
+      } else if (activeStep === 2 && tunnelConnected && !cgLinked && !forceStep2Form) {
         if (!document.hidden) pollTimer = setTimeout(() => refreshSetupState({ silent: true }), 2500);
       } else if (activeStep === 3 && !ownerVerified && (supportsId || isOauthTunnel || upgradeFlowActive)) {
         if (!document.hidden) pollTimer = setTimeout(() => refreshSetupState({ silent: true }), 2500);
@@ -3780,8 +3880,8 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
         step1AutoAdvanced = true;
         activeStep = backendStep;
       }
-      const cgVerifiedNow = Boolean(st && st.chatgpt_connection && st.chatgpt_connection.verified_read_tool_call);
-      if (manualStepView === 2 && cgVerifiedNow && !forceStep2Form) {
+      const cgLinkedNow = isChatGptLinked(st);
+      if (manualStepView === 2 && cgLinkedNow && !forceStep2Form) {
         manualStepView = null;
         activeStep = backendStep;
       }
@@ -3987,8 +4087,9 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
         const cgSnap = (snap && snap.chatgpt_connection) || {};
         const verified = Boolean(cgSnap.verified_read_tool_call || (res.summary && res.summary.chatgpt_verified));
         const handshake = Boolean(cgSnap.handshake_observed || cgSnap.tools_list_observed);
+        const linked = isChatGptLinked(snap) || verified || handshake;
         if (snap) {
-          if (!fromStep4 && verified) {
+          if (!fromStep4 && linked) {
             manualStepView = null;
           }
           renderState(snap);
@@ -4000,7 +4101,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
         } else {
           const fb2 = document.getElementById('s2b-check-feedback');
           if (fb2) {
-            if (verified) {
+            if (linked) {
               fb2.textContent = '';
               showEl('s2b-check-feedback', false);
             } else {
@@ -4200,6 +4301,12 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
       const pwdEl = document.getElementById('owner-password');
       const errEl = document.getElementById('login-error');
       errEl.textContent = '';
+      const rawVal = (pwdEl.value || '').trim();
+      if (/^(sk-|rk_|tunnel_)/i.test(rawVal)) {
+        pwdEl.value = '';
+        errEl.textContent = T('loginWrongKeyType');
+        return;
+      }
       try {
         const res = await apiCall('/console/api/login', 'POST', { password: pwdEl.value });
         csrfToken = res.csrf_token;
@@ -4207,7 +4314,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
         document.getElementById('login-overlay').classList.add('hidden');
         await refreshSetupState();
       } catch (e) {
-        errEl.textContent = e.message;
+        errEl.textContent = (e && e.status === 429) ? T('loginRateLimited') : e.message;
       }
     }
 
@@ -4389,6 +4496,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
         runApprovePrivateTunnel('SCOPED');
       });
       document.getElementById('btn-s3-secondary').addEventListener('click', () => {
+        viewOnlyChosen = true;
         upgradeFlowActive = false;
         manualStepView = 4;
         renderState(latestState);
@@ -4396,6 +4504,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
 
       document.getElementById('btn-upgrade-access').addEventListener('click', () => {
         showEl('s3-error-alert', false);
+        viewOnlyChosen = false;
         upgradeFlowActive = true;
         manualStepView = 3;
         renderState(latestState);

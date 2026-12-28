@@ -1,4 +1,4 @@
-"""Regression test for v1.3.3 uncapped Single-Owner Private Tunnel approval (no artificial TTL/budget ceiling)."""
+"""Regression test for v1.3.4 uncapped Single-Owner Private Tunnel approval (no artificial TTL/budget ceiling)."""
 from __future__ import annotations
 
 import json

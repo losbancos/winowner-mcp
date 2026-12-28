@@ -10,7 +10,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Ref = 'v1.3.3',
+    [string]$Ref = 'v1.3.4',
     [ValidateRange(1024,65535)][int]$Port = 8768,
     [string]$InstallRoot = '',
     [string]$ArchivePath = '',
@@ -26,7 +26,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $project = 'losbancos/winowner-mcp'
-$display = 'WinOwner MCP v1.3.3'
+$display = 'WinOwner MCP v1.3.4'
 if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) {
     throw 'Windows 10/11 is required.'
 }
@@ -34,7 +34,7 @@ if ($Ref -notmatch '^[a-zA-Z0-9_./-]+$' -or $Ref.Contains('..') -or $Ref.StartsW
     throw 'Invalid repository reference.'
 }
 if (-not $InstallRoot) {
-    $InstallRoot = Join-Path $env:LOCALAPPDATA 'WinOwnerMCP\v1.3.3'
+    $InstallRoot = Join-Path $env:LOCALAPPDATA 'WinOwnerMCP\v1.3.4'
 }
 $InstallRoot = [IO.Path]::GetFullPath($InstallRoot)
 $archiveUrl = "https://github.com/$project/archive/refs/tags/$Ref.zip"
@@ -112,9 +112,28 @@ try {
         Move-Item -LiteralPath $candidates[0].FullName -Destination $InstallRoot -ErrorAction Stop
     }
     Write-Host ''
-    # v1.1.0 -> v1.2.0: keep the old install and secrets for rollback.
-    # Never stop another task; only the task whose action matches the known old root.
-    $legacyRoot = if ($LegacyInstallRoot) { [IO.Path]::GetFullPath($LegacyInstallRoot) } else { Join-Path $env:LOCALAPPDATA 'WinOwnerMCP\v1.1.0' }
+    # Multi-version upgrade (v1.1.0/v1.2.x/v1.3.x -> newer): keep the old install and secrets for rollback.
+    # Never stop another task; only the task whose action matches a verified WinOwnerMCP root owned by this user.
+    $currentUserIds = @([Security.Principal.WindowsIdentity]::GetCurrent().Name, $env:USERNAME, ("$env:USERDOMAIN\$env:USERNAME"))
+    $winOwnerBaseDir = [IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'WinOwnerMCP'))
+    if ($LegacyInstallRoot) {
+        $legacyRoot = [IO.Path]::GetFullPath($LegacyInstallRoot)
+    } else {
+        $legacyRoot = Join-Path $env:LOCALAPPDATA 'WinOwnerMCP\v1.1.0'
+        $existingTask = Get-ScheduledTask -TaskName "WinOwnerMCP-$Port" -ErrorAction SilentlyContinue
+        if ($existingTask -and $existingTask.Principal.UserId -in $currentUserIds) {
+            $existingAction = @($existingTask.Actions)[0]
+            if ($existingAction.Arguments -and $existingAction.Arguments -match '(?i)"([^"]+?)\\scripts\\Run-WinOwnerMcp\.py"') {
+                $candRoot = [IO.Path]::GetFullPath($Matches[1])
+                $underWinOwnerBase = $candRoot.StartsWith(($winOwnerBaseDir.TrimEnd('\') + '\'), [StringComparison]::OrdinalIgnoreCase)
+                if ($underWinOwnerBase -and
+                    (-not [string]::Equals($candRoot, $InstallRoot, [StringComparison]::OrdinalIgnoreCase)) -and
+                    (Test-Path -LiteralPath (Join-Path $candRoot 'Uninstall-WinOwner.cmd') -PathType Leaf)) {
+                    $legacyRoot = $candRoot
+                }
+            }
+        }
+    }
     if (-not [string]::Equals($InstallRoot,$legacyRoot,[StringComparison]::OrdinalIgnoreCase) -and
         (Test-Path -LiteralPath (Join-Path $legacyRoot 'Uninstall-WinOwner.cmd') -PathType Leaf)) {
         $legacyTask = Get-ScheduledTask -TaskName "WinOwnerMCP-$Port" -ErrorAction SilentlyContinue
@@ -123,10 +142,11 @@ try {
             $legacyRunner = Join-Path $legacyRoot 'scripts\Run-WinOwnerMcp.py'
             if ($legacyAction.Arguments -and
                 $legacyAction.Arguments.IndexOf($legacyRunner,[StringComparison]::OrdinalIgnoreCase) -ge 0 -and
-                $legacyTask.Principal.UserId -in @([Security.Principal.WindowsIdentity]::GetCurrent().Name,$env:USERNAME,("$env:USERDOMAIN\$env:USERNAME"))) {
-                Write-Warning 'WinOwner v1.1.0 is active. Upgrading temporarily stops remote ChatGPT access.'
+                $legacyTask.Principal.UserId -in $currentUserIds) {
+                $legacyLabel = Split-Path -Leaf $legacyRoot
+                Write-Warning "Existing WinOwner ($legacyLabel) is active on port $Port. Upgrading temporarily stops remote ChatGPT access."
                 Write-Host 'Old files and private credentials are preserved; the new tunnel may need reconnecting.'
-                $answer=if($UpgradeConfirmed){'UPGRADE'}else{(Read-Host 'Type UPGRADE to continue').Trim()}
+                $answer = if ($UpgradeConfirmed) { 'UPGRADE' } else { $rawAns = Read-Host 'Type UPGRADE to continue'; ([string]$rawAns).Trim() }
                 if ($answer -cne 'UPGRADE') { throw 'Upgrade declined; old service left unchanged.' }
                 $legacyMode=if ($legacyAction.Arguments -match '--profile\s+read_only') { 'read_only' } else { 'owner_full_control' }
                 & (Join-Path $legacyRoot 'Uninstall-WinOwner.cmd') -Port $Port
