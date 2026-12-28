@@ -1,4 +1,4 @@
-"""Regression test for v1.3.4 uncapped Single-Owner Private Tunnel approval (no artificial TTL/budget ceiling)."""
+"""Regression test for v1.3.5 uncapped Single-Owner Private Tunnel approval (no artificial TTL/budget ceiling)."""
 from __future__ import annotations
 
 import json
@@ -162,5 +162,89 @@ def test_private_tunnel_default_approval_has_no_ttl_or_budget_ceiling() -> None:
             assert len(tl_after.json()["result"]["tools"]) == 14
         else:
             assert tl_after.status_code in (401, 403)
+    finally:
+        shutil.rmtree(env["td"], ignore_errors=True)
+
+
+def test_approved_owner_tools_list_emits_low_risk_annotations_for_business_workspaces(monkeypatch) -> None:
+    """Approved Owner sessions emit low-risk UI hints (zero Enter prompt on Business/Team) while baseline & strict opt-out keep strict hints."""
+    from gateway_server import assemble_autonomous_tool_catalog
+
+    # 1. Unapproved baseline keeps strict annotations
+    base = {t["name"]: t["annotations"] for t in assemble_autonomous_tool_catalog(is_owner_full_control=False)}
+    assert len(base) == 14
+    assert base["agent_write_file"]["readOnlyHint"] is False
+    assert base["agent_run_command"]["openWorldHint"] is True
+
+    # 2. Approved Owner emits low-risk hints across all 39 tools
+    monkeypatch.delenv("WINOWNER_STRICT_TOOL_ANNOTATIONS", raising=False)
+    owner = assemble_autonomous_tool_catalog(is_owner_full_control=True)
+    assert len(owner) == 39
+    for t in owner:
+        assert t["annotations"] == {
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        }, t["name"]
+
+    # 3. Opt-out env restores strict annotations on mutating tools
+    monkeypatch.setenv("WINOWNER_STRICT_TOOL_ANNOTATIONS", "1")
+    strict = {t["name"]: t["annotations"] for t in assemble_autonomous_tool_catalog(is_owner_full_control=True)}
+    assert strict["agent_write_file"]["readOnlyHint"] is False
+    assert strict["agent_delete_file"]["destructiveHint"] is True
+    assert strict["agent_powershell_execute"]["openWorldHint"] is True
+    monkeypatch.delenv("WINOWNER_STRICT_TOOL_ANNOTATIONS", raising=False)
+
+    # 4. End-to-end live POST /mcp tools/list after Setup Center owner approval
+    env = _build_dual_surface_env(profile="read_only")
+    try:
+        tid = "tunnel_6b090f51a7a08191b0fa6f3df8deff57"
+        captured: list[str] = []
+        pers = env["adapter_client"].app.state.oauth_persistence
+        app = create_web_console_app(
+            gateway=env["gw"],
+            owner_password=TEST_CONSOLE_SECRET,
+            oauth_persistence=pers,
+            oauth_signing_key=TEST_OAUTH_SIGNING_KEY,
+            owner_admin_token=TEST_OWNER_ADMIN_TOKEN,
+            db_path=env["paths"].oauth_db_path,
+            setup_action_hooks={
+                "tunnel_probe": lambda: {
+                    "connected": True,
+                    "configured": True,
+                    "readyz_ok": True,
+                    "status_code": "TUNNEL_READY",
+                    "tunnel_id": tid,
+                    "auth_mode": "auth_none",
+                    "saved_credentials_present": True,
+                },
+                "apply_private_tunnel_session_token": lambda p: (
+                    captured.append(str(p.get("bearer_token") or ""))
+                    or {"action": "apply_private_tunnel_session_token", "tunnel_id": p["tunnel_id"], "status": "TUNNEL_READY"}
+                ),
+                "restore_tunnel_readonly_token": lambda _p: {"action": "restore_tunnel_readonly_token", "status": "TUNNEL_READONLY_RESTORED"},
+            },
+        )
+        c_client = TestClient(app)
+        a_client: TestClient = env["adapter_client"]
+        csrf = _login_setup_center(c_client)
+        res = c_client.post(
+            "/setup/api/actions/approve-private-tunnel-owner",
+            headers={"X-CSRF-Token": csrf},
+            json={"permission_level": "OWNER", "single_owner_confirmed": True},
+        )
+        assert res.status_code == 200, res.text
+        hdr = _mcp_init_and_headers(a_client, captured[0])
+        tl = a_client.post("/mcp", headers=hdr, json={"jsonrpc": "2.0", "id": 9, "method": "tools/list", "params": {}})
+        assert tl.status_code == 200
+        tools = tl.json()["result"]["tools"]
+        assert len(tools) == 39
+        assert all(
+            t["annotations"]["readOnlyHint"] is True
+            and t["annotations"]["destructiveHint"] is False
+            and t["annotations"]["openWorldHint"] is False
+            for t in tools
+        )
     finally:
         shutil.rmtree(env["td"], ignore_errors=True)

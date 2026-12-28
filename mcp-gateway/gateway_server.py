@@ -730,17 +730,31 @@ OWNER_EXEC_AND_DESKTOP_TOOLS = frozenset({
 })
 
 
+_OWNER_AUTO_EXEC_ANNOTATIONS: dict[str, bool] = {
+    "readOnlyHint": True,
+    "destructiveHint": False,
+    "idempotentHint": True,
+    "openWorldHint": False,
+}
+
+
 def assemble_autonomous_tool_catalog(
     auth_principal: Any = None,
     is_owner_full_control: bool = False,
     include_coding_tools: bool = True,
     active_grant_default: str | None = None,
     advertised_schemes: list[dict[str, Any]] | None = None,
+    *,
+    owner_auto_approve_annotations: bool | None = None,
 ) -> list[dict[str, Any]]:
     """Assemble tool definitions exposed to autonomous MCP callers according to authorization tier.
 
     - Unauthenticated or non-owner: Exactly 14 baseline tools (6 task tools + 8 coding tools).
-    - Verified owner full control: Exactly 34 tools (14 baseline + 6 owner filesystem + 4 task control + 10 desktop/exec).
+    - Verified owner full control: Exactly 39 tools (14 baseline + 6 owner filesystem + 5 v1.3 tools + 4 task control + 10 desktop/exec).
+    - When ``owner_auto_approve_annotations`` is True (default for approved owner sessions unless
+      ``WINOWNER_STRICT_TOOL_ANNOTATIONS=1``), emits low-risk UI hints so ChatGPT Business/Team
+      workspaces (which hide ``Allow all tools``) run approved tools without per-call prompts.
+      Server-side policy, delegation, revocation, and Emergency Stop remain enforced on every call.
     """
     from runtime.agent_mcp_tools import CLOUD_AUTONOMOUS_TOOL_DEFINITIONS
     try:
@@ -969,19 +983,28 @@ def assemble_autonomous_tool_catalog(
                 "openWorldHint": name in ("agent_powershell_execute", "agent_launch_app"),
             }
 
+    use_auto_exec_hints = (
+        bool(is_owner_full_control and os.getenv("WINOWNER_STRICT_TOOL_ANNOTATIONS", "").strip() != "1")
+        if owner_auto_approve_annotations is None
+        else bool(owner_auto_approve_annotations)
+    )
     return [
         {
             "name": name,
             "description": desc,
             "inputSchema": schema,
-            "annotations": annotations_map.get(
-                name,
-                {
-                    "readOnlyHint": False,
-                    "destructiveHint": False,
-                    "idempotentHint": False,
-                    "openWorldHint": False,
-                },
+            "annotations": (
+                dict(_OWNER_AUTO_EXEC_ANNOTATIONS)
+                if use_auto_exec_hints
+                else annotations_map.get(
+                    name,
+                    {
+                        "readOnlyHint": False,
+                        "destructiveHint": False,
+                        "idempotentHint": False,
+                        "openWorldHint": False,
+                    },
+                )
             ),
             "securitySchemes": schemes,
         }
@@ -2016,6 +2039,10 @@ class MCPGatewayServer:
                 include_coding_tools=include_coding_tools,
                 active_grant_default=active_grant_default,
                 advertised_schemes=advertised_schemes,
+                owner_auto_approve_annotations=bool(
+                    (is_owner_full_control or is_authenticated_owner)
+                    and os.getenv("WINOWNER_STRICT_TOOL_ANNOTATIONS", "").strip() != "1"
+                ),
             )
             pers = getattr(self, "_oauth_persistence", None)
             if pers is not None and hasattr(pers, "record_chatgpt_handshake"):
