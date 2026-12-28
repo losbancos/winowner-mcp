@@ -156,6 +156,19 @@ def test_handoff_reuses_valid_cookie_session_and_preserves_csrf(tmp_path: Path):
     assert r_act.json()["ok"] is True
     assert len(hook_calls) == 1
 
+    # Simulated Setup Center restart: cookie & session must survive in a fresh app sharing db_path
+    app_restarted = create_web_console_app(
+        profile="read_only",
+        policy_path=_PROJECT_ROOT / "config" / "policy.example.json",
+        db_path=paths.oauth_db_path,
+        adapter_port=19768,
+        setup_action_hooks={"connect_chatgpt": _fake_connect},
+    )
+    client_restarted = TestClient(app_restarted, cookies=client_tab1.cookies)
+    r_after_restart = client_restarted.get("/setup/api/state")
+    assert r_after_restart.status_code == 200, r_after_restart.text
+    assert r_after_restart.json()["csrf_token"] == csrf_1
+
 
 def test_adapter_health_and_readyz_report_actual_custom_port(tmp_path: Path):
     """Adapter /health, /.well-known/oauth-protected-resource, and /readyz reflect the real bound port and degrade to 503."""

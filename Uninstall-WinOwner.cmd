@@ -16,6 +16,7 @@ set "RESULT=%ERRORLEVEL%"
 if not "%RESULT%"=="0" (
     echo [THẤT BẠI] Không thể gỡ dịch vụ an toàn. Xem docs\ADVANCED_CHATGPT.vi.md.
 ) else (
+    "%WINOWNER_PS%" -NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -Command "$r='%~dp0scripts\Run-WinOwnerMcp.py'; foreach($t in @(Get-ScheduledTask -TaskName 'WinOwnerSetupCenter-*' -ErrorAction SilentlyContinue)){ $a=@($t.Actions)[0]; if($a -and $a.Arguments -and $a.Arguments.IndexOf($r,[StringComparison]::OrdinalIgnoreCase) -ge 0){ Stop-ScheduledTask -TaskName $t.TaskName -TaskPath $t.TaskPath -ErrorAction SilentlyContinue; Unregister-ScheduledTask -TaskName $t.TaskName -TaskPath $t.TaskPath -Confirm:$false -ErrorAction SilentlyContinue } }" >nul 2>&1
     echo [THÀNH CÔNG] Dịch vụ cục bộ đã dừng và bỏ tự khởi động.
     echo Để ngừng quyền truy cập ChatGPT, hãy ngắt kết nối trong ChatGPT.
     echo Dữ liệu và khóa trên máy được giữ lại cho chủ máy.

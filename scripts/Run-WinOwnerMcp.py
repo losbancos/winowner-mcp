@@ -587,6 +587,32 @@ def build_setup_center_action_hooks(
             )
             raise RuntimeError(f"Uninstall failed (exit={rc}): {detail}")
 
+        # Also stop & unregister any WinOwnerSetupCenter-* Scheduled Task belonging to this install root
+        if os.name == "nt":
+            runner_path = str((base_root / "scripts" / "Run-WinOwnerMcp.py").resolve()).replace("'", "''")
+            cleanup_sc_ps = (
+                f"$runner='{runner_path}'; "
+                "$tasks=@(Get-ScheduledTask -TaskName 'WinOwnerSetupCenter-*' -ErrorAction SilentlyContinue); "
+                "foreach($t in $tasks){ "
+                "  $a=@($t.Actions)[0]; "
+                "  if($a -and $a.Arguments -and $a.Arguments.IndexOf($runner,[StringComparison]::OrdinalIgnoreCase) -ge 0){ "
+                "    Stop-ScheduledTask -TaskName $t.TaskName -TaskPath $t.TaskPath -ErrorAction SilentlyContinue; "
+                "    Unregister-ScheduledTask -TaskName $t.TaskName -TaskPath $t.TaskPath -Confirm:$false -ErrorAction SilentlyContinue "
+                "  } "
+                "}"
+            )
+            try:
+                run_fn(
+                    ["powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", cleanup_sc_ps],
+                    cwd=str(base_root),
+                    capture_output=True,
+                    text=True,
+                    timeout=15,
+                    check=False,
+                )
+            except Exception:
+                pass
+
         health_url_file = base_root / "runtime" / "tunnel" / "health-url.txt"
         if health_url_file.is_file():
             try:
@@ -898,9 +924,9 @@ def start_setup_center(
 
     log_dir = ROOT / "runtime" / "logs"
     log_dir.mkdir(parents=True, exist_ok=True)
-    if sys.stdout is None or sys.stderr is None:
-        sys.stdout = (log_dir / f"setup-center-{console_port}.stdout.log").open("a", encoding="utf-8", buffering=1)
-        sys.stderr = (log_dir / f"setup-center-{console_port}.stderr.log").open("a", encoding="utf-8", buffering=1)
+    # Always redirect Setup Center stdout/stderr to persistent logs (pythonw.exe / DEVNULL otherwise hides startup errors).
+    sys.stdout = (log_dir / f"setup-center-{console_port}.stdout.log").open("a", encoding="utf-8", buffering=1)
+    sys.stderr = (log_dir / f"setup-center-{console_port}.stderr.log").open("a", encoding="utf-8", buffering=1)
 
     import threading
     import time
@@ -913,6 +939,7 @@ def start_setup_center(
         policy_path=policy if policy.is_file() else (ROOT / "config" / "policy.example.json"),
         db_path=db_path,
         adapter_port=port,
+        session_cookie_ttl_seconds=86400 * 30,
         setup_action_hooks=build_setup_center_action_hooks(ROOT, port),
     )
     # Restore HMAC-verified owner-approved profile across Setup Center restarts if active
@@ -984,10 +1011,71 @@ def open_setup_center(
     except Exception:
         running = False
 
-    if not running:
-        # Spawn a detached background Setup Center process so closing CMD/installer never kills the UI.
+    def _spawn_local_setup_center() -> bool:
         pyw = ROOT / ".venv" / "Scripts" / "pythonw.exe"
         exe = str(pyw if pyw.is_file() else Path(sys.executable))
+        runner_script = str(Path(__file__).resolve())
+
+        # Prefer a per-user Scheduled Task so Setup Center escapes the installer's Job Object and survives reboot.
+        if os.name == "nt":
+            task_name = f"WinOwnerSetupCenter-{int(console_port)}"
+            ps_register = (
+                "$ErrorActionPreference='Stop'; "
+                "$tn=$env:WINOWNER_SC_TASK; $py=$env:WINOWNER_SC_EXE; $rn=$env:WINOWNER_SC_RUNNER; $wd=$env:WINOWNER_SC_ROOT; "
+                "$p=[int]$env:WINOWNER_SC_PORT; $cp=[int]$env:WINOWNER_SC_CPORT; $prof=$env:WINOWNER_SC_PROFILE; "
+                "$id=[Security.Principal.WindowsIdentity]::GetCurrent().Name; "
+                "$allowed=@($id,$env:USERNAME,(\"$env:USERDOMAIN\\$env:USERNAME\")); "
+                "$existing=Get-ScheduledTask -TaskName $tn -ErrorAction SilentlyContinue; "
+                "if($existing){ "
+                "  $ea=@($existing.Actions)[0]; "
+                "  if(-not $ea -or -not $ea.Arguments -or $ea.Arguments -notmatch '(?i)--setup-center' -or $allowed -notcontains $existing.Principal.UserId){ "
+                "    exit 2 "
+                "  } "
+                "  Stop-ScheduledTask -TaskName $tn -ErrorAction SilentlyContinue; "
+                "  Unregister-ScheduledTask -TaskName $tn -Confirm:$false -ErrorAction SilentlyContinue "
+                "} "
+                "$argsStr='-u \"'+$rn+'\" --setup-center --port '+$p+' --console-port '+$cp+' --profile '+$prof; "
+                "$act=New-ScheduledTaskAction -Execute $py -Argument $argsStr -WorkingDirectory $wd; "
+                "$trg=New-ScheduledTaskTrigger -AtLogOn -User $id; "
+                "$prn=New-ScheduledTaskPrincipal -UserId $id -LogonType Interactive -RunLevel Limited; "
+                "$set=New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Seconds 0) -MultipleInstances IgnoreNew -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries; "
+                "Register-ScheduledTask -TaskName $tn -Action $act -Trigger $trg -Principal $prn -Settings $set -Description 'WinOwner MCP Setup Center (local loopback UI)' | Out-Null; "
+                "Start-ScheduledTask -TaskName $tn"
+            )
+            child_env = os.environ.copy()
+            child_env.update({
+                "WINOWNER_SC_TASK": task_name,
+                "WINOWNER_SC_EXE": exe,
+                "WINOWNER_SC_RUNNER": runner_script,
+                "WINOWNER_SC_ROOT": str(ROOT),
+                "WINOWNER_SC_PORT": str(int(port)),
+                "WINOWNER_SC_CPORT": str(int(console_port)),
+                "WINOWNER_SC_PROFILE": str(profile),
+            })
+            try:
+                res = subprocess.run(
+                    ["powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", ps_register],
+                    env=child_env,
+                    capture_output=True,
+                    text=True,
+                    timeout=15,
+                    check=False,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000),
+                )
+                if res.returncode == 0:
+                    deadline = time.time() + 10.0
+                    while time.time() < deadline:
+                        try:
+                            with urllib.request.urlopen(health_url, timeout=1.0) as resp:
+                                if resp.status == 200:
+                                    return True
+                        except Exception:
+                            time.sleep(0.25)
+                    return False
+            except Exception:
+                pass
+
+        # Fallback if Task Scheduler is unavailable (e.g. restricted sandbox).
         flags = 0
         for name in ("DETACHED_PROCESS", "CREATE_NEW_PROCESS_GROUP", "CREATE_NO_WINDOW"):
             flags |= int(getattr(subprocess, name, 0))
@@ -996,7 +1084,7 @@ def open_setup_center(
                 [
                     exe,
                     "-u",
-                    str(Path(__file__).resolve()),
+                    runner_script,
                     "--setup-center",
                     "--port",
                     str(port),
@@ -1014,17 +1102,68 @@ def open_setup_center(
             )
         except Exception:
             start_setup_center(port=port, console_port=console_port, profile=profile, open_browser=True)
-            return
+            return False
 
         deadline = time.time() + 10.0
         while time.time() < deadline:
             try:
                 with urllib.request.urlopen(health_url, timeout=1.0) as resp:
                     if resp.status == 200:
-                        running = True
-                        break
+                        return True
             except Exception:
                 time.sleep(0.25)
+        return False
+
+    def _stop_stale_setup_center_if_other_root() -> bool:
+        if os.name != "nt":
+            return False
+        ps_cmd = (
+            f"$conns = @(Get-NetTCPConnection -LocalAddress '127.0.0.1' -LocalPort {int(console_port)} -State Listen -ErrorAction SilentlyContinue); "
+            "$stopped = $false; "
+            "$myRoot = [IO.Path]::GetFullPath($env:WINOWNER_CURRENT_ROOT).TrimEnd('\\').ToLowerInvariant(); "
+            "foreach ($c in $conns) { "
+            "  $p = Get-CimInstance Win32_Process -Filter ('ProcessId=' + $c.OwningProcess) -ErrorAction SilentlyContinue; "
+            "  if ($p -and $p.CommandLine -and "
+            "      $p.CommandLine -match '(?i)WinOwnerMCP' -and "
+            "      $p.CommandLine -match '(?i)scripts\\\\Run-WinOwnerMcp\\.py' -and "
+            "      $p.CommandLine -match '(?i)(?:^|\\s)--setup-center(?:\\s|$)') { "
+            "    if ($p.CommandLine.ToLowerInvariant().IndexOf($myRoot) -lt 0) { "
+            "      Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue; "
+            "      $stopped = $true; "
+            "    } "
+            "  } "
+            "} "
+            "if ($stopped) { exit 0 } else { exit 2 }"
+        )
+        child_env = os.environ.copy()
+        child_env["WINOWNER_CURRENT_ROOT"] = str(ROOT)
+        try:
+            res = subprocess.run(
+                ["powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", ps_cmd],
+                env=child_env,
+                capture_output=True,
+                text=True,
+                timeout=10,
+                check=False,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000),
+            )
+            if res.returncode != 0:
+                return False
+        except Exception:
+            return False
+        deadline = time.time() + 3.0
+        while time.time() < deadline:
+            try:
+                with urllib.request.urlopen(health_url, timeout=0.5):
+                    time.sleep(0.2)
+            except Exception:
+                return True
+        return False
+
+    initially_running = running
+    if not running:
+        # Spawn a detached background Setup Center process so closing CMD/installer never kills the UI.
+        running = _spawn_local_setup_center()
         if not running:
             webbrowser.open(f"http://127.0.0.1:{console_port}/setup")
             return
@@ -1034,29 +1173,42 @@ def open_setup_center(
         webbrowser.open(f"http://127.0.0.1:{console_port}/setup")
         return
 
-    admin_secret = admin_path.read_text(encoding="utf-8", errors="replace").strip()
-    issue_url = f"http://127.0.0.1:{console_port}/setup/api/local-handoff/issue"
-    req = urllib.request.Request(
-        issue_url,
-        data=json.dumps({"ttl_seconds": 60.0}).encode("utf-8"),
-        method="POST",
-        headers={
-            "Content-Type": "application/json",
-            "Origin": f"http://127.0.0.1:{console_port}",
-            "X-MCP-Owner-Admin-Token": admin_secret,
-        },
-    )
+    def _issue_handoff() -> str:
+        admin_secret = admin_path.read_text(encoding="utf-8", errors="replace").strip()
+        try:
+            issue_url = f"http://127.0.0.1:{console_port}/setup/api/local-handoff/issue"
+            req = urllib.request.Request(
+                issue_url,
+                data=json.dumps({"ttl_seconds": 60.0}).encode("utf-8"),
+                method="POST",
+                headers={
+                    "Content-Type": "application/json",
+                    "Origin": f"http://127.0.0.1:{console_port}",
+                    "X-MCP-Owner-Admin-Token": admin_secret,
+                },
+            )
+            with urllib.request.urlopen(req, timeout=3.0) as resp:
+                data = json.loads(resp.read().decode("utf-8", errors="replace"))
+                return str(data.get("handoff_code") or "").strip()
+        finally:
+            admin_secret = ""
+
     target_url = f"http://127.0.0.1:{console_port}/setup"
     try:
-        with urllib.request.urlopen(req, timeout=3.0) as resp:
-            data = json.loads(resp.read().decode("utf-8", errors="replace"))
-            code = str(data.get("handoff_code") or "").strip()
-            if code:
-                target_url = f"{target_url}#handoff={code}"
+        code = _issue_handoff()
+        if code:
+            target_url = f"{target_url}#handoff={code}"
+    except urllib.error.HTTPError as exc:
+        if initially_running and exc.code in (401, 403):
+            if _stop_stale_setup_center_if_other_root() and _spawn_local_setup_center():
+                try:
+                    code = _issue_handoff()
+                    if code:
+                        target_url = f"{target_url}#handoff={code}"
+                except Exception:
+                    pass
     except Exception:
         pass
-    finally:
-        admin_secret = ""
     webbrowser.open(target_url)
 
 

@@ -103,6 +103,23 @@ function Stop-VerifiedLocalListener {
         Stop-Process -Id $listener.OwningProcess -Force -ErrorAction Stop
     }
 }
+function Stop-VerifiedSetupCenter {
+    try {
+        $procs = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object {
+            $_.Name -in @('python.exe', 'pythonw.exe') -and
+            $_.CommandLine -and
+            $_.CommandLine.IndexOf($runner, [StringComparison]::OrdinalIgnoreCase) -ge 0 -and
+            $_.CommandLine -match '(?i)(?:^|\s)--setup-center(?:\s|$)' -and
+            (
+                $_.CommandLine -match ("(?<!\S)--port\s+" + $Port + "(?=\s|$)") -or
+                ($Port -eq 8768 -and $_.CommandLine -notmatch '(?i)(?<!\S)--port\s+\d+')
+            )
+        })
+        foreach ($p in $procs) {
+            Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue
+        }
+    } catch {}
+}
 if ($DisconnectTunnel -and -not $Remove) { throw 'DisconnectTunnel requires Remove.' }
 if ($TunnelOnly -and (-not $Remove -or -not $DisconnectTunnel)) {
     throw 'TunnelOnly requires Remove and DisconnectTunnel.'
@@ -154,6 +171,7 @@ if ($Remove) {
         Stop-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
         Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction Stop
     }
+    Stop-VerifiedSetupCenter
     # Task Scheduler may take several seconds to terminate the service after
     # Stop/Unregister on a busy CI runner. Wait for clean exit before attempting
     # any verified process-level stop; never kill an unrecognized port owner.

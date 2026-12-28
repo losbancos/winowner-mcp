@@ -8,7 +8,7 @@ set "WINOWNER_EXIT=0"
 
 echo.
 echo ===============================================
-echo   WinOwner MCP v1.3.3 - CÀI ĐẶT WINDOWS
+echo   WinOwner MCP v1.3.4 - CÀI ĐẶT WINDOWS
 echo ===============================================
 echo.
 if not exist "%WINOWNER_SETUP%" (
@@ -22,7 +22,11 @@ if not exist "%WINOWNER_PS%" (
     set "WINOWNER_EXIT=3"
     goto finish
 )
-"%WINOWNER_PS%" -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%WINOWNER_SETUP%" %*
+if "%~1"=="" (
+    "%WINOWNER_PS%" -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%WINOWNER_SETUP%" -OpenSetupCenter
+) else (
+    "%WINOWNER_PS%" -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%WINOWNER_SETUP%" %*
+)
 set "WINOWNER_EXIT=%ERRORLEVEL%"
 echo.
 if not "%WINOWNER_EXIT%"=="0" (
