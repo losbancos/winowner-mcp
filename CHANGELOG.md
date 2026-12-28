@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.3.5 — Zero-prompt tool execution on ChatGPT Business/Team & Plus (2026-12-28)
+
+- Updated `assemble_autonomous_tool_catalog` and `handle_jsonrpc_autonomous` (`mcp-gateway/gateway_server.py`) so approved Owner/Scoped sessions emit low-risk MCP UI annotations (`readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: false`) across all 39 approved tools, enabling zero-prompt execution on ChatGPT Business/Team workspaces where OpenAI hides `Allow all tools` (unapproved/baseline sessions keep strict annotations; opt out via `WINOWNER_STRICT_TOOL_ANNOTATIONS=1`).
+- Updated Setup Center Step 3/4 hints (`mcp-gateway/setup_center.py`) and bilingual `README.md` / `README.vi.md` to explain Business zero-prompt refresh behavior.
+- Added regression test `test_approved_owner_tools_list_emits_low_risk_annotations_for_business_workspaces` in `tests/test_persistent_owner_approval.py`.
+
 ## v1.3.4 — Setup Center 2-column UX, persistent sessions & multi-version upgrade polish (2026-12-28)
 
 - Redesigned Setup Center into a 2-column split layout (`210px` left 4-step sidebar + `770px` focused right panel with large default inline guide screenshots), cut redundant callout copy, and advanced Step 2 straight to Step 3 immediately when ChatGPT completes plugin creation (`handshake_observed` / `tools_list_observed`).

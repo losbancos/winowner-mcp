@@ -2239,7 +2239,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
           </div>
           <div class="inline-guide" id="s3-visual-guide" data-guide-key="auth">
             <div class="inline-guide-bar">
-              <span class="inline-guide-label" id="s3-guide-lbl">Tùy chọn: Bật Allow all trên ChatGPT</span>
+              <span class="inline-guide-label" id="s3-guide-lbl">Tự chạy không hỏi lại (gói Plus có thể bật thêm Allow all)</span>
             </div>
             <button type="button" class="inline-guide-figure" id="s3-guide-btn" aria-label="Phóng to ảnh hướng dẫn">
               <img id="s3-guide-img" src="/setup/assets/guide-04-vi.png" alt="Hướng dẫn tùy chọn quyền trong ChatGPT" />
@@ -2282,7 +2282,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
           </div>
         </div>
 
-        <p class="s4-owner-hint hidden" id="s4-owner-hint">Đã mở đủ 39 công cụ. Bấm Refresh plugin nếu chưa thấy.</p>
+        <p class="s4-owner-hint hidden" id="s4-owner-hint">Đã mở đủ 39 công cụ tự chạy không hỏi lại. Bấm Refresh plugin trên ChatGPT để áp dụng.</p>
 
         <a href="https://chatgpt.com" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-full" id="btn-open-chatgpt">Mở ChatGPT</a>
 
@@ -2611,7 +2611,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
         guideDoneLbl: 'Đã nhập đủ Tunnel ID và API Key',
         guideExpandBtn: 'Xem lại ảnh',
         s2bGuideLbl: 'Vị trí nút trên trang ChatGPT Plugins',
-        s3GuideLbl: 'Tùy chọn: Bật Allow all trên ChatGPT',
+        s3GuideLbl: 'Tự chạy không hỏi lại (gói Plus có thể bật thêm Allow all)',
         btnCancelChange: 'Quay lại',
         s2bBadge: 'Đường truyền đã mở',
         btnChangeTunnel: 'Đổi mã',
@@ -2635,7 +2635,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
         btnVerifyingConn: 'Đang kiểm tra...',
         s2bCheckWaitPlugin: 'Chưa thấy ChatGPT gọi tới đường truyền. Kiểm tra lại Tunnel ID trong ChatGPT Plugins (hoặc bấm Manage) rồi thử lại.',
         s2bCheckWaitTool: 'Đã thấy plugin trên ChatGPT, nhưng chưa nhận được câu lệnh đọc. Mở đoạn chat mới, gõ @ chọn plugin vừa tạo rồi gửi câu lệnh mẫu ở trên.',
-        s4OwnerHint: 'Đã mở đủ 39 công cụ. Bấm Refresh plugin nếu chưa thấy.',
+        s4OwnerHint: 'Đã mở đủ 39 công cụ tự chạy không hỏi lại. Bấm Refresh plugin trên ChatGPT để áp dụng.',
         guidePrev: 'Trước',
         guideNext: 'Tiếp theo',
         guideDone: 'Đóng hướng dẫn',
@@ -2791,7 +2791,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
         guideDoneLbl: 'Tunnel ID and API Key filled',
         guideExpandBtn: 'Show guide',
         s2bGuideLbl: 'Where to click in ChatGPT Plugins',
-        s3GuideLbl: 'Optional: Enable Allow all in ChatGPT',
+        s3GuideLbl: 'Auto-runs without prompts (Plus: optional Allow all)',
         btnCancelChange: 'Back',
         s2bBadge: 'Tunnel active',
         btnChangeTunnel: 'Change keys',
@@ -2815,7 +2815,7 @@ SETUP_CENTER_HTML_PAGE = """<!DOCTYPE html>
         btnVerifyingConn: 'Checking...',
         s2bCheckWaitPlugin: 'No ChatGPT connection seen yet. Check your Tunnel ID in ChatGPT Plugins (or click Manage) and try again.',
         s2bCheckWaitTool: 'Plugin detected in ChatGPT, waiting for your first read prompt. Open a new chat, type @ to pick your plugin, and send the sample prompt above.',
-        s4OwnerHint: 'All 39 tools active. Refresh plugin in ChatGPT if needed.',
+        s4OwnerHint: 'All 39 tools active with zero-prompt execution. Click Refresh on the ChatGPT plugin to apply.',
         guidePrev: 'Back',
         guideNext: 'Next',
         guideDone: 'Done',
